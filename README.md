@@ -6,7 +6,8 @@
 
 - 화면만 있는 클릭 시안입니다. AI 호출, 실제 로그인, 실제 검색, 실제 알림은 아직 없습니다.
 - 데이터는 모두 예시(가짜)이며, 진행 상황은 이 기기 브라우저에만 저장됩니다.
-- 미리보기 주소: https://zoozin2671.github.io/chizuru/
+- 미리보기(claude.ai): https://claude.ai/artifact/WFfcVx4bTgy1HGhVdRJJvQ — `npm run preview:single`로 만든 HTML 한 장
+- GitHub Pages 주소(설정 후): https://zoozin2671.github.io/chizuru/ — 저장소 Settings > Pages > Source를 "GitHub Actions"로 바꾸면 main에 합칠 때마다 자동으로 올라갑니다
 
 ### 화면 흐름
 
@@ -30,7 +31,8 @@ npm run build    # out/ 폴더에 정적 파일 생성
 
 - Next.js 16 (App Router, 정적 export) + TypeScript + Tailwind CSS 4
 - 화면 코드: `src/components/screens/`, 예시 데이터: `src/lib/mock.ts`
-- GitHub Pages 배포: `.github/workflows/pages.yml` (경로 `/chizuru`를 `NEXT_PUBLIC_BASE_PATH`로 지정)
+- GitHub Pages 배포: `.github/workflows/pages.yml` (경로 `/chizuru`를 `NEXT_PUBLIC_BASE_PATH`로 지정, main에서만 배포)
+- HTML 한 장 미리보기: `npm run preview:single` → `preview/index.html`
 - Vercel에 올릴 때는 `NEXT_PUBLIC_BASE_PATH`를 비워 두면 됩니다.
 
 ## 지켜야 할 규칙
