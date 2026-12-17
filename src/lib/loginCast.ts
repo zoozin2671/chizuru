@@ -25,6 +25,6 @@ export interface CastSlot {
 export const LOGIN_CAST_SLOTS: CastSlot[] = [
   { id: "cast-1", side: "left", top: 37.9, width: 42.6, offset: 0, src: url(cast1), delay: 0.2 },
   { id: "cast-4", side: "right", top: 40, width: 38, offset: 0, src: url(cast4), delay: 0.28 },
-  { id: "cast-2", side: "left", top: 54.5, width: 48, offset: 0, src: url(cast2), delay: 0.35 },
-  { id: "cast-3", side: "right", top: 59, width: 41, offset: -1, src: url(cast3), delay: 0.42 },
+  { id: "cast-2", side: "left", top: 60, width: 42, offset: 0, src: url(cast2), delay: 0.35 },
+  { id: "cast-3", side: "right", top: 60, width: 39, offset: 0, src: url(cast3), delay: 0.42 },
 ];
