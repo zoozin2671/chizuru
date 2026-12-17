@@ -2,7 +2,27 @@
 
 나만의 AI 연인과 카카오톡처럼 문자하는 웹 앱(PWA)입니다. 개인·지인용(5명 이하), 만 18세 이상 전용.
 
-## 지금 단계: 1단계 UI 시안
+## 2단계: 캐릭터 생성 엔진
+
+외형 설문 → 후보 4명을 AI가 실제로 만들어요.
+
+- **설정 글**: Gemini(기본 `gemini-3.1-flash-lite`)가 이름·나이(20~39세)·직업·첫인상·외형 묘사를 만들어요 (`src/lib/server/profiles.ts`). 키 하나(Gemini)로 운영하려고 정했고, `CHIZURU_TEXT_PROVIDER=claude`로 Claude Haiku 5.5로 바꿀 수 있어요. 3단계에서 두 모델을 같은 대화로 비교해 최종 결정
+- **그림**: Gemini 이미지 모델(기본 `gemini-nano-banana-2.1`)이 2D 애니풍 상반신을 그려요. 4장을 동시에 그리고 다 된 것부터 보여 줘요 (`src/lib/server/images.ts`)
+- **애니 캐릭터 검색**: AniList(무료, 키 없음)를 브라우저에서 바로 검색. 고른 캐릭터는 "느낌"만 참고하고, 그림 프롬프트에는 캐릭터 이름을 넣지 않아요
+- **안전 규칙** (`src/lib/engine/safety.ts`): 나이는 항상 20~39세로 맞추고, 학생·교복·미성년 표현은 요청·설정·그림 프롬프트 모든 곳에서 지워요. 그림 프롬프트에 성인 보호 문구가 항상 붙어요
+- **비용 보호**: 초대 코드(`CHIZURU_ACCESS_CODE`) + 한 시간 호출 횟수 제한. 첫 후보는 무료, 다시 만들기 20크레딧 (실패하면 돌려줌)
+- **키가 없을 때**: 예시 모드로 지금처럼 동작해요 (GitHub Pages, 한 장 미리보기 포함)
+- **로그인 화면 캐릭터 4명** (여성·성인·오리지널): `/studio` 작업실에서 그린 뒤 `src/assets/login-cast/`에 넣고 `src/lib/loginCast.ts`에 연결. 그 전에는 같은 자리에 실루엣이 보여요
+
+설정은 `.env.example` 참고. API 키는 Vercel 환경 변수 또는 `.env.local`에만 넣어요.
+
+```bash
+npm test            # 안전 규칙·프롬프트 검사 (AI 호출 없음)
+npm run build       # 서버 모드 (Vercel과 같음)
+npm run build:static  # 서버 없는 정적 빌드 (GitHub Pages)
+```
+
+## 1단계 UI 시안
 
 - 화면만 있는 클릭 시안입니다. AI 호출, 실제 로그인, 실제 검색, 실제 알림은 아직 없습니다.
 - 데이터는 모두 예시(가짜)이며, 진행 상황은 이 기기 브라우저에만 저장됩니다.
@@ -37,7 +57,7 @@
 ```bash
 npm install
 npm run dev      # http://localhost:3000
-npm run build    # out/ 폴더에 정적 파일 생성
+npm run build:static  # out/ 폴더에 정적 파일 생성
 ```
 
 - Next.js 16 (App Router, 정적 export) + TypeScript + Tailwind CSS 4
@@ -52,7 +72,8 @@ npm run build    # out/ 폴더에 정적 파일 생성
 
 ## 2단계에서 꼭 할 일
 
-- 로그인 화면에 치즈루 전용 성인 캐릭터 4명 그림 넣기 (레퍼런스 구도 참고, 기존 작품 캐릭터·학생 이미지 X)
+- 로그인 화면에 치즈루 전용 성인 캐릭터 4명(여성) 그림 넣기 — 자리·작업실 완료, 실제 그림은 Gemini 키 연결 후 `/studio`에서 생성
+- Gemini 그림에 로고(워터마크)가 찍히는지 실제 키로 확인
 
 ## 지켜야 할 규칙
 

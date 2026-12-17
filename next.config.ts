@@ -6,9 +6,9 @@ import type { NextConfig } from "next";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 const nextConfig: NextConfig = {
-  // 1단계(UI 시안)는 서버 없이 정적 파일로만 동작한다.
-  // 2단계 이후 서버 기능(API 호출 등)이 필요해지면 이 줄을 지운다.
-  output: "export",
+  // 2단계부터 서버 기능(API)이 생겨 기본은 서버 모드(Vercel).
+  // GitHub Pages·한 장 미리보기용 정적 빌드는 `npm run build:static` (API 없이, 예시 모드로 동작).
+  output: process.env.STATIC_EXPORT === "1" ? "export" : undefined,
   basePath,
   trailingSlash: true,
   images: { unoptimized: true },

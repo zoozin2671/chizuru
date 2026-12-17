@@ -1,8 +1,8 @@
 import type { Candidate } from "@/lib/types";
 
 /**
- * 시안용 일러스트 자리 표시. 2단계에서 AI가 만든 성인 캐릭터 이미지로 바뀐다.
- * 얼굴 대신 머리색·피부색만 담은 단순한 실루엣이다.
+ * 프로필 그림. AI가 만든 그림이 있으면 그것을, 없으면(예시 모드)
+ * 머리색·피부색만 담은 단순한 실루엣을 보여 준다.
  */
 export function Portrait({
   c,
@@ -10,12 +10,23 @@ export function Portrait({
   rounded = "rounded-full",
   className = "",
 }: {
-  c: Pick<Candidate, "hair" | "skin" | "bg" | "name">;
+  c: Pick<Candidate, "hair" | "skin" | "bg" | "name" | "image">;
   size?: number | "fill";
   rounded?: string;
   className?: string;
 }) {
   const style = size === "fill" ? undefined : { width: size, height: size };
+  if (c.image) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={c.image}
+        alt={`${c.name} 프로필 사진`}
+        className={`shrink-0 object-cover ${rounded} ${size === "fill" ? "h-full w-full" : ""} ${className}`}
+        style={style}
+      />
+    );
+  }
   return (
     <div
       className={`relative shrink-0 overflow-hidden ${rounded} ${size === "fill" ? "h-full w-full" : ""} ${className}`}

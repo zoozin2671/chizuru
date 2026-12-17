@@ -29,7 +29,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm test
+      # 서버 모드 빌드가 되는지 확인 (Vercel과 같은 빌드)
       - run: npm run build
+      # GitHub Pages에는 서버가 없으니 정적 빌드를 올린다 (AI 없이 예시 모드)
+      - run: npm run build:static
         env:
           NEXT_PUBLIC_BASE_PATH: /chizuru
       - run: npx tsc --noEmit
