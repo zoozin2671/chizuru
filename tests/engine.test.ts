@@ -4,7 +4,8 @@ import { test } from "node:test";
 import { lookFor } from "../src/lib/engine/look";
 import { mockDrafts } from "../src/lib/engine/mockDrafts";
 import { describeRequest, LOGIN_CAST, loginCastPrompt, portraitPrompt } from "../src/lib/engine/prompts";
-import { clampAge, cleanUserRequest, hasBanned, MIN_AGE, stripBanned } from "../src/lib/engine/safety";
+import { AGE_LOOK_RANGES, clampAge, cleanUserRequest, fitAgeToLooks, hasBanned, MIN_AGE, stripBanned } from "../src/lib/engine/safety";
+import { APPEARANCE_CATEGORIES } from "../src/lib/mock";
 
 test("나이는 항상 성인 범위로 맞춘다", () => {
   assert.equal(clampAge(16), MIN_AGE);
@@ -108,4 +109,31 @@ test("기본 취향(뽀얀 피부·동안 얼굴)이 그림 프롬프트에 들�
     assert.doesNotMatch(m.visual, /sun-kissed|tan|athletic/);
     assert.match(loginCastPrompt(m), /youthful-looking face/);
   }
+});
+
+test("나이대 선택지는 모두 성인 나이 범위로 이어진다", () => {
+  const opts = APPEARANCE_CATEGORIES.find((c) => c.key === "ageLook")!.options;
+  assert.deepEqual(opts, ["동안인 20세", "20대 초반", "20대 중반", "20대 후반", "30대 이상"]);
+  for (const o of opts) {
+    const r = AGE_LOOK_RANGES[o];
+    assert.ok(r && r[0] >= MIN_AGE, o);
+  }
+  assert.equal(fitAgeToLooks(27, ["동안인 20세"], 0), 20);
+  assert.equal(fitAgeToLooks(33, ["20대 초반", "20대 후반"], 1), 29);
+  assert.equal(fitAgeToLooks(25, ["20대 중반"], 0), 25);
+  assert.equal(fitAgeToLooks(31, [], 0), 31);
+});
+
+test("후보 설정은 고른 나이대에 맞춰지고, 그림 프롬프트는 대중적 매력을 강조한다", async () => {
+  const { sanitizeDraft } = await import("../src/lib/engine/sanitize");
+  const d = sanitizeDraft(
+    { name: "하린", age: 26, job: "디자이너", summary: "", tags: [], visual: "adult woman, long hair" },
+    "female",
+    ["동안인 20세"],
+    0,
+  );
+  assert.equal(d.age, 20);
+  const p = portraitPrompt("female", d.visual);
+  assert.match(p, /mass appeal/);
+  assert.match(p, /clearly an adult/);
 });
