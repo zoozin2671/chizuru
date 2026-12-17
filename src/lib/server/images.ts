@@ -4,7 +4,8 @@ import { GoogleGenAI } from "@google/genai";
 import { config } from "./config";
 
 let client: GoogleGenAI | null = null;
-const getClient = () => (client ??= new GoogleGenAI({ apiKey: config.geminiKey }));
+/** Gemini 클라이언트 (그림·설정 글 공용) */
+export const gemini = () => (client ??= new GoogleGenAI({ apiKey: config.geminiKey }));
 
 export interface ImageResult {
   mime: string;
@@ -15,7 +16,7 @@ export async function generateImage(
   prompt: string,
   opts: { aspect?: "1:1" | "3:4" | "2:3"; transparent?: boolean } = {},
 ): Promise<ImageResult> {
-  const interaction = await getClient().interactions.create({
+  const interaction = await gemini().interactions.create({
     model: config.imageModel,
     input: [{ type: "text", text: prompt }],
     response_format: {

@@ -52,7 +52,10 @@ export default function Studio() {
           <p className="mt-2 text-coral">서버에 연결되지 않았어요. (정적 미리보기에서는 쓸 수 없어요. Vercel 주소에서 열어 주세요.)</p>
         ) : (
           <ul className="mt-2 space-y-1">
-            <li>설정 글 (Claude, ANTHROPIC_API_KEY): {ok(status.text)}</li>
+            <li>
+              설정 글 ({status.textProvider === "claude" ? "Claude, ANTHROPIC_API_KEY" : "Gemini, GEMINI_API_KEY"}): {ok(status.text)}{" "}
+              {status.textModel && <span className="text-ink-soft">· 모델 {status.textModel}</span>}
+            </li>
             <li>그림 (Gemini, GEMINI_API_KEY): {ok(status.image)} {status.imageModel && <span className="text-ink-soft">· 모델 {status.imageModel}</span>}</li>
             <li>초대 코드 (CHIZURU_ACCESS_CODE): {status.needsCode ? "설정됨 ✅" : "없음 ⚠️ 누구나 호출할 수 있어요"}</li>
           </ul>

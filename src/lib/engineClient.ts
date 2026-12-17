@@ -79,7 +79,7 @@ export async function fetchLoginCast(castId: string, code: string): Promise<stri
   return r.data?.image ?? null;
 }
 
-export async function fetchStatus(): Promise<{ text: boolean; image: boolean; needsCode: boolean; imageModel?: string } | null> {
+export async function fetchStatus(): Promise<{ text: boolean; image: boolean; needsCode: boolean; imageModel?: string; textProvider?: string; textModel?: string } | null> {
   try {
     const res = await fetch(`${API}/status/`, { cache: "no-store" });
     if (!res.ok) return null;

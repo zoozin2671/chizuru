@@ -6,7 +6,7 @@
 
 외형 설문 → 후보 4명을 AI가 실제로 만들어요.
 
-- **설정 글**: Claude Haiku 5.5가 이름·나이(20~39세)·직업·첫인상·외형 묘사를 만들어요 (`src/lib/server/profiles.ts`)
+- **설정 글**: Gemini(기본 `gemini-3.1-flash-lite`)가 이름·나이(20~39세)·직업·첫인상·외형 묘사를 만들어요 (`src/lib/server/profiles.ts`). 키 하나(Gemini)로 운영하려고 정했고, `CHIZURU_TEXT_PROVIDER=claude`로 Claude Haiku 5.5로 바꿀 수 있어요. 3단계에서 두 모델을 같은 대화로 비교해 최종 결정
 - **그림**: Gemini 이미지 모델(기본 `gemini-nano-banana-2.1`)이 2D 애니풍 상반신을 그려요. 4장을 동시에 그리고 다 된 것부터 보여 줘요 (`src/lib/server/images.ts`)
 - **애니 캐릭터 검색**: AniList(무료, 키 없음)를 브라우저에서 바로 검색. 고른 캐릭터는 "느낌"만 참고하고, 그림 프롬프트에는 캐릭터 이름을 넣지 않아요
 - **안전 규칙** (`src/lib/engine/safety.ts`): 나이는 항상 20~39세로 맞추고, 학생·교복·미성년 표현은 요청·설정·그림 프롬프트 모든 곳에서 지워요. 그림 프롬프트에 성인 보호 문구가 항상 붙어요
