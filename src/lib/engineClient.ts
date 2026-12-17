@@ -73,9 +73,12 @@ export async function fetchPortrait(c: Candidate, gender: "female" | "male", cod
 
 /** 로그인 화면 캐릭터 그림 (관리 화면에서만 사용). 원본 PNG 그대로 돌려준다. */
 export async function fetchLoginCast(castId: string, code: string): Promise<string | null> {
-  const r = await post<{ image?: string; message?: string }>("portrait", { kind: "login", castId }, code);
+  const r = await post<{ image?: string; message?: string; detail?: string }>("portrait", { kind: "login", castId }, code);
   if (r.status === 401) throw new AccessError();
-  if (r.status !== 200) throw new Error(r.data?.message ?? "그림을 만들지 못했어요.");
+  if (r.status !== 200) {
+    const base = r.data?.message ?? `그림을 만들지 못했어요. (HTTP ${r.status})`;
+    throw new Error(r.data?.detail ? `${base} 원인: ${r.data.detail}` : base);
+  }
   return r.data?.image ?? null;
 }
 
