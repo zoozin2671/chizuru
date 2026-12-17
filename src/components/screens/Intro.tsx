@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { IMG } from "@/lib/assets";
+import { LOGIN_CAST_SLOTS, type CastSlot } from "@/lib/loginCast";
 import { makeCandidates } from "@/lib/mock";
 import { nextAfterSplash, useStore } from "@/lib/store";
 import type { AppState, Screen } from "@/lib/types";
@@ -86,6 +87,10 @@ export function Login() {
       {/* 배경: 아주 느리게 확대·축소 */}
       <img src={IMG.beach} alt="" className="animate-slow-zoom absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-b from-black/0 via-black/0 to-black/10" />
+      {/* 치즈루 전용 캐릭터 4명: 양옆에서 살짝 들여다보는 구도 (버튼보다 뒤) */}
+      {LOGIN_CAST_SLOTS.map((slot) => (
+        <CastFigure key={slot.id} slot={slot} />
+      ))}
 
       <div className="pt-safe relative flex flex-1 flex-col items-center px-6">
         <div className="relative mt-[9vh] w-full max-w-[420px]">
@@ -150,6 +155,39 @@ export function Login() {
         </Sheet>
       )}
     </Page>
+  );
+}
+
+function CastFigure({ slot }: { slot: CastSlot }) {
+  const pos = {
+    top: `${slot.top}%`,
+    width: `${slot.width}%`,
+    [slot.side]: `${slot.offset}%`,
+    animationDelay: `${slot.delay}s`,
+  } as const;
+  if (slot.src) {
+    return (
+      <img
+        src={slot.src}
+        alt=""
+        aria-hidden
+        className="anim-rise pointer-events-none absolute drop-shadow-[0_6px_10px_rgba(0,60,100,0.25)]"
+        style={pos}
+      />
+    );
+  }
+  // 그림이 들어오기 전 자리 표시 실루엣
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 100 150"
+      className="anim-rise pointer-events-none absolute opacity-40"
+      style={{ ...pos, transform: slot.side === "right" ? "scaleX(-1)" : undefined }}
+    >
+      <path d="M30 40 C28 14, 72 12, 70 40 L76 96 L24 96 Z" fill="#ffffff" opacity="0.7" />
+      <ellipse cx="50" cy="42" rx="17" ry="20" fill="#fff3ea" />
+      <path d="M12 150 C14 112, 32 100, 50 100 C68 100, 86 112, 88 150 Z" fill="#ffffff" opacity="0.85" />
+    </svg>
   );
 }
 
@@ -333,7 +371,7 @@ export function GenderSelect() {
         <PrimaryButton
           disabled={!pick}
           onClick={() => {
-            update({ gender: pick, partner: null, candidateRound: 0 });
+            update({ gender: pick, partner: null, candidateRound: 0, candidates: [] });
             go("appearance");
           }}
         >

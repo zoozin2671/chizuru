@@ -50,6 +50,9 @@ export const initialState = (): AppState => ({
   userMsgCount: 0,
   greeted: false,
   credits: START_CREDITS,
+  candidates: [],
+  shownNames: [],
+  accessCode: "",
   memories: MOCK_MEMORIES,
 });
 

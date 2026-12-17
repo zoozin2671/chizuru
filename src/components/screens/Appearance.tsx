@@ -1,12 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { APPEARANCE_CATEGORIES, NO_PREF, searchAnime } from "@/lib/mock";
+import { searchCharacters } from "@/lib/anilist";
+import { APPEARANCE_CATEGORIES, NO_PREF } from "@/lib/mock";
 import { useStore } from "@/lib/store";
 import type { AnimeCharacter, AppearanceOptions } from "@/lib/types";
 import { BottomBar, Chip, MockBadge, Page, PrimaryButton, SectionTitle, TopBar } from "../ui";
 
 function AnimeThumb({ c, size = 52 }: { c: AnimeCharacter; size?: number }) {
+  if (c.image) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={c.image}
+        alt=""
+        loading="lazy"
+        className="shrink-0 rounded-xl bg-white object-cover"
+        style={{ width: size, height: size * 1.3 }}
+      />
+    );
+  }
   return (
     <div
       className="flex shrink-0 items-center justify-center rounded-xl text-[15px] font-bold text-white"
@@ -35,7 +48,7 @@ export function Appearance() {
       setStep(2);
       window.scrollTo(0, 0);
     } else {
-      update({ appearance: opts, candidateRound: 0 });
+      update({ appearance: opts, candidateRound: 0, candidates: [] });
       go("candidates");
     }
   };
@@ -67,14 +80,27 @@ function AnimeSearch({
   const [results, setResults] = useState<AnimeCharacter[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const [source, setSource] = useState<"anilist" | "preview">("anilist");
+
   // 입력을 멈추고 0.5초 뒤에 검색 (AniList 요청 한도 대비)
   useEffect(() => {
     if (!query.trim()) return;
+    const ctrl = new AbortController();
     const t = setTimeout(() => {
-      setResults(searchAnime(query));
-      setLoading(false);
+      searchCharacters(query, ctrl.signal)
+        .then((r) => {
+          setResults(r.items);
+          setSource(r.source);
+          setLoading(false);
+        })
+        .catch(() => {
+          /* 새 검색어로 바뀌어 취소됨 */
+        });
     }, 500);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
   }, [query]);
 
   const toggle = (c: AnimeCharacter) =>
@@ -99,13 +125,17 @@ function AnimeSearch({
             setLoading(Boolean(e.target.value.trim()));
             if (!e.target.value.trim()) setResults([]);
           }}
-          placeholder="캐릭터 이름 (한글·영어·일본어)"
+          placeholder="캐릭터 이름 (영어·일본어가 잘 찾아져요)"
           className="h-12 w-full rounded-2xl border-2 border-white bg-white/95 pl-10 pr-4 text-[16px] shadow-[0_3px_0_#cfe9f3] outline-none focus:border-rose-brand"
         />
       </div>
-      <p className="mt-2 flex items-center gap-1.5 text-[12px] text-ink-soft">
-        <MockBadge /> 지금은 예시 결과가 나와요. 실제 검색은 2단계에서 연결해요.
-      </p>
+      {source === "preview" ? (
+        <p className="mt-2 flex items-center gap-1.5 text-[12px] text-ink-soft">
+          <MockBadge /> 검색 서버에 연결되지 않아 예시 결과가 나와요.
+        </p>
+      ) : (
+        <p className="mt-2 text-[12px] text-ink-soft">AniList에서 찾아요. 한글 이름은 잘 안 찾아질 수 있어요.</p>
+      )}
 
       {picked.length > 0 && (
         <div className="mt-5">
@@ -137,6 +167,9 @@ function AnimeSearch({
         )}
         {!loading && query.trim() && (
           <ul className="divide-y divide-line overflow-hidden rounded-2xl border-2 border-white bg-white/95 shadow-[0_3px_0_#e8cf98]">
+            {results.length === 0 && (
+              <li className="px-4 py-6 text-center text-[13px] text-ink-soft">찾는 캐릭터가 없어요. 영어나 일본어 이름으로 찾아 보세요.</li>
+            )}
             {results.map((c) => {
               const on = picked.some((p) => p.id === c.id);
               return (
@@ -146,7 +179,7 @@ function AnimeSearch({
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px] font-medium">{c.name}</p>
                       <p className="truncate text-[12px] text-ink-soft">
-                        {c.nameNative} · {c.series}
+                        {[c.nameNative, c.series].filter(Boolean).join(" · ")}
                       </p>
                     </div>
                     <span
@@ -164,7 +197,7 @@ function AnimeSearch({
         )}
         {!query.trim() && picked.length === 0 && (
           <div className="rounded-2xl border-2 border-dashed border-white bg-white/40 px-4 py-8 text-center text-[13px] leading-relaxed text-ink-soft">
-            예: &quot;미오&quot;, &quot;카페&quot;, &quot;Haruka&quot;
+            예: &quot;Mikasa&quot;, &quot;ミカサ&quot;
             <br />
             원작 캐릭터가 학생이어도 외형 느낌만 가져오고,
             <br />
