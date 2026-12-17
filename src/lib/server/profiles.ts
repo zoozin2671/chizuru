@@ -77,5 +77,5 @@ async function withGemini(req: CandidateRequest) {
 export async function generateProfiles(req: CandidateRequest): Promise<ProfileDraft[]> {
   const list = config.textProvider === "claude" ? await withClaude(req) : await withGemini(req);
   if (list.length < 4) throw new Error("too-few");
-  return list.slice(0, 4).map((d) => sanitizeDraft(d, req.gender));
+  return list.slice(0, 4).map((d, i) => sanitizeDraft(d, req.gender, req.appearance.ageLook, i));
 }

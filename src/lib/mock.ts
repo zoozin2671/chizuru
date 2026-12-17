@@ -52,7 +52,7 @@ export const APPEARANCE_CATEGORIES: OptionCategory[] = [
   { key: "fashion", label: "패션", options: ["캐주얼", "스트릿", "단정", "러블리", "시크"] },
   { key: "mood", label: "분위기", options: ["청순", "발랄", "성숙", "도도"] },
   { key: "features", label: "특징", options: ["안경", "점", "보조개", "피어싱", "귀걸이"] },
-  { key: "ageLook", label: "나이대 (모두 성인)", options: ["동안인 성인", "20대", "30대 이상"] },
+  { key: "ageLook", label: "나이대 (모두 성인)", options: ["동안인 20세", "20대 초반", "20대 중반", "20대 후반", "30대 이상"] },
 ];
 
 const HAIR_BY_LABEL: Record<string, string> = {

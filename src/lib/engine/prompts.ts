@@ -47,10 +47,13 @@ const LABELS: Record<string, string> = {
 export const PROFILE_SYSTEM = `너는 연애 시뮬레이션 앱 "치즈루"의 캐릭터 디자이너야.
 사용자의 취향 설문을 보고, 사용자의 연인이 될 오리지널 캐릭터 후보 4명을 만든다.
 
+가장 중요한 목표: 4명 모두 "대중에게 엄청난 인기를 끌 것 같은" 매력적인 2D 캐릭터여야 한다. 인기 애니·게임의 히로인(남자라면 남주인공)처럼 한눈에 반할 만큼 예쁘고(잘생기고) 호감 가는 얼굴, 세련된 머리 모양과 옷차림, 눈에 띄는 매력 포인트를 갖게 디자인한다. visual에도 이 매력이 그림 AI에 잘 전달되도록 "very beautiful", "charming", "popular anime heroine-level appeal" 같은 표현을 꼭 넣는다.
+
 반드시 지킬 것:
 - 4명 모두 성인이다. 나이는 ${MIN_AGE}~${MAX_AGE}세. 동안이어도 되지만 학생·교복·학교·미성년·어린아이 같은 묘사는 절대 하지 않는다. 직업에도 학생(고등학생·대학생 신입생 등)을 쓰지 않는다. 대학원생, 직장인, 자영업자 등은 괜찮다.
 - 참고 애니 캐릭터가 있으면 그 캐릭터를 그대로 따라 하지 말고, 머리색·눈매·분위기 같은 큰 특징만 섞어서 새로운 사람을 만든다. 원작의 이름, 상징적인 의상, 장신구, 문신, 무기, 마크는 쓰지 않는다.
 - 기본 취향: 설문에서 피부톤을 따로 고르지 않았으면 4명 모두 뽀얀 하얀 피부로 한다. 나이대를 따로 고르지 않았으면 4명 중 3명 이상은 동안 얼굴(부드러운 얼굴선, 크고 맑은 눈)로 하되, 몸은 분명한 성인 체형으로 한다. 사용자가 피부톤이나 나이대를 직접 고르면 그 선택을 따른다.
+- 나이대 설문: "동안인 20세"는 나이를 20세로 하고 얼굴만 앳되고 귀여운 동안으로 그린다(몸과 옷차림은 분명한 성인, 학생처럼 보이게 하지 않는다). "20대 초반"은 20~23세, "20대 중반"은 24~26세, "20대 후반"은 27~29세, "30대 이상"은 30세 이상. 여러 개를 고르면 4명에게 나눠 반영한다.
 - 4명은 서로 확실히 달라 보여야 한다 (머리 모양·색·분위기·패션을 골고루). 설문에서 여러 값을 고른 항목은 4명에게 나눠 반영한다.
 - 이름은 한국식 이름 두 글자(성 없이). 흔하지만 예쁜 이름.
 - 직업은 현실적인 한국 직업. 4명 모두 다르게.
@@ -90,7 +93,8 @@ export function describeRequest(req: CandidateRequest): string {
 /** 그림체 고정 문구 (2D 애니풍, 성인) */
 const STYLE =
   "High-quality 2D anime illustration, clean line art, soft cel shading, bright pastel colors, " +
-  "gentle sunlight. Original character, not based on any existing anime.";
+  "gentle sunlight. Original character, not based on any existing anime. " +
+  "Extremely attractive, charming character design with the broad mass appeal of a hugely popular anime protagonist.";
 
 /** 기본 취향: 뽀얀 피부 + 동안 얼굴(어디까지나 성인). 설문이나 묘사가 다른 피부톤을 말하면 그쪽이 우선. */
 export const DEFAULT_LOOK =

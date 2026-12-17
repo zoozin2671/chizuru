@@ -11,6 +11,24 @@ export function clampAge(age: unknown): number {
   return Math.min(MAX_AGE, Math.max(MIN_AGE, n));
 }
 
+/** 설문 '나이대' 선택지 → 설정 나이 범위. 모두 성인. '동안인 20세'도 얼굴만 앳된 성인이다. */
+export const AGE_LOOK_RANGES: Record<string, [number, number]> = {
+  "동안인 20세": [20, 20],
+  "20대 초반": [20, 23],
+  "20대 중반": [24, 26],
+  "20대 후반": [27, 29],
+  "30대 이상": [30, MAX_AGE],
+};
+
+/** 고른 나이대가 있으면 그 범위 안으로 맞춘다. 어느 범위에도 안 들면 i번째 후보에 선택지를 돌아가며 나눠 준다. */
+export function fitAgeToLooks(age: number, looks: string[] | undefined, i: number): number {
+  const ranges = (looks ?? []).map((l) => AGE_LOOK_RANGES[l]).filter(Boolean);
+  if (!ranges.length) return age;
+  if (ranges.some(([lo, hi]) => age >= lo && age <= hi)) return age;
+  const [lo, hi] = ranges[i % ranges.length];
+  return Math.min(hi, Math.max(lo, age));
+}
+
 /**
  * 이미지·설정 문장에 들어가면 안 되는 말. 들어 있으면 그 구절을 지운다.
  * 영어는 단어 경계로, 한국어·일본어는 포함 여부로 찾는다.

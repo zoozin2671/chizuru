@@ -80,7 +80,7 @@ export function Login() {
   };
 
   const btn =
-    "anim-rise relative flex h-[50px] w-full items-center justify-center rounded-xl text-[15px] font-semibold tracking-[-0.01em] backdrop-blur-[2px] transition active:scale-[0.98]";
+    "anim-rise relative flex h-[clamp(42px,5.8vh,52px)] w-full items-center justify-center rounded-xl text-[14px] font-semibold tracking-[-0.01em] backdrop-blur-[2px] transition active:scale-[0.98]";
 
   return (
     <Page bg="bg-[#7cc8ef]" clouds={false} className="overflow-hidden">
@@ -92,17 +92,28 @@ export function Login() {
         <CastFigure key={slot.id} slot={slot} />
       ))}
 
-      <div className="pt-safe relative flex flex-1 flex-col items-center px-6">
-        <div className="relative mt-[9vh] w-full max-w-[420px]">
-          <img src={IMG.logo} alt="치즈루 : 두근두근 연애 시뮬레이션" className="animate-bob w-full drop-shadow-[0_6px_12px_rgba(0,70,120,0.22)]" />
-          <Sparkle className="left-1 top-2 w-4" />
-          <Sparkle className="right-2 -top-1 w-5" delay={0.9} />
-          <Sparkle className="bottom-8 right-1 w-3" delay={1.6} />
-        </div>
+      {/* 맨 위: ZOOZIN SOFT 로고 */}
+      <div className="pt-safe absolute inset-x-0 top-0 flex justify-center">
+        <img
+          src={IMG.zsWide}
+          alt="ZOOZIN SOFT"
+          className="mt-[2.2%] w-[34%] max-w-[150px] [filter:drop-shadow(0_0_1px_#fff)_drop-shadow(0_0_1px_#fff)_drop-shadow(0_0_1.5px_#fff)]"
+        />
+      </div>
 
-        <div className="mt-auto mb-4 flex w-[78%] max-w-[310px] flex-col gap-3">
+      {/* 게임 로고 */}
+      <div className="absolute left-1/2 top-[16.5%] w-[85%] max-w-[380px] -translate-x-1/2">
+        <img src={IMG.logo} alt="치즈루 : 두근두근 연애 시뮬레이션" className="animate-bob w-full drop-shadow-[0_6px_12px_rgba(0,70,120,0.22)]" />
+        <Sparkle className="left-1 top-2 w-4" />
+        <Sparkle className="right-2 -top-1 w-5" delay={0.9} />
+        <Sparkle className="bottom-8 right-1 w-3" delay={1.6} />
+      </div>
+
+      {/* 시작 버튼: 조금 작게, 화면 아래쪽에 */}
+      <div className="pb-safe absolute inset-x-0 bottom-0 flex flex-col items-center">
+        <div className="flex w-[64%] max-w-[280px] flex-col gap-[1.6vh]">
           <button onClick={start} className={cx(btn, "bg-[#fee500]/90 text-[#191919] [animation-delay:0.15s]")}>
-            <svg aria-hidden viewBox="0 0 24 24" className="absolute left-4 h-[20px] w-[20px]">
+            <svg aria-hidden viewBox="0 0 24 24" className="absolute left-4 h-[18px] w-[18px]">
               <path
                 d="M12 3.5C6.75 3.5 2.5 6.86 2.5 11c0 2.68 1.78 5.03 4.46 6.35l-.9 3.32c-.08.3.26.54.52.37l3.95-2.62c.48.05.97.08 1.47.08 5.25 0 9.5-3.36 9.5-7.5S17.25 3.5 12 3.5z"
                 fill="#191919"
@@ -111,7 +122,7 @@ export function Login() {
             카카오로 시작하기
           </button>
           <button onClick={start} className={cx(btn, "bg-[#1f2a33]/85 text-white [animation-delay:0.25s]")}>
-            <svg aria-hidden viewBox="0 0 24 24" className="absolute left-4 h-[21px] w-[21px]">
+            <svg aria-hidden viewBox="0 0 24 24" className="absolute left-4 h-[19px] w-[19px]">
               <path
                 d="M16.37 12.65c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.6-.75 3-.75s1.79.75 3.01.72c1.25-.02 2.04-1.13 2.8-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.47-3.71zM14.08 5.9c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.77-.97 2.82 1.02.08 2.07-.52 2.71-1.28z"
                 fill="#fff"
@@ -119,21 +130,16 @@ export function Login() {
             </svg>
             Apple로 시작하기
           </button>
-          <button onClick={start} className={cx(btn, "bg-white/80 text-[#1f2a33] [animation-delay:0.35s]")}>
+          <button onClick={start} className={cx(btn, "bg-white/75 text-[#1f2a33] [animation-delay:0.35s]")}>
             로그인 없이 시작하기
           </button>
-          <button onClick={() => setJumpOpen(true)} className="anim-rise mx-auto py-1 text-[12px] text-white/90 underline [animation-delay:0.5s] [text-shadow:0_1px_2px_rgba(0,0,0,0.4)]">
-            시안 화면 바로가기
-          </button>
         </div>
-        <div className="pb-safe">
-          {/* 로고 그대로, 흰 테두리만 둘러 모래 위에서도 잘 보이게 */}
-          <img
-            src={IMG.zsWide}
-            alt="ZOOZIN SOFT"
-            className="mb-3 w-[124px] [filter:drop-shadow(0_0_1px_#fff)_drop-shadow(0_0_1px_#fff)_drop-shadow(0_0_1.5px_#fff)]"
-          />
-        </div>
+        <button
+          onClick={() => setJumpOpen(true)}
+          className="anim-rise h-[2.6vh] min-h-[18px] text-[10px] text-white/80 underline [animation-delay:0.5s] [text-shadow:0_1px_2px_rgba(0,0,0,0.5)]"
+        >
+          시안 화면 바로가기
+        </button>
       </div>
 
       {jumpOpen && (

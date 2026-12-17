@@ -20,9 +20,11 @@ export interface CastSlot {
   delay: number;
 }
 
+// 레퍼런스(사용자가 만든 로그인 화면 시안)대로: 뒷줄 1번(왼쪽)·4번(오른쪽), 앞줄 2번(왼쪽)·3번(오른쪽).
+// 배열 순서가 그리는 순서라 뒤에 올수록 앞에 보인다.
 export const LOGIN_CAST_SLOTS: CastSlot[] = [
-  { id: "cast-1", side: "left", top: 27, width: 50, offset: -12, src: url(cast1), delay: 0.2 },
-  { id: "cast-2", side: "left", top: 46, width: 46, offset: -9, src: url(cast2), delay: 0.35 },
-  { id: "cast-3", side: "right", top: 28, width: 48, offset: -12, src: url(cast3), delay: 0.28 },
-  { id: "cast-4", side: "right", top: 47, width: 50, offset: -12, src: url(cast4), delay: 0.42 },
+  { id: "cast-1", side: "left", top: 37.9, width: 42.6, offset: 0, src: url(cast1), delay: 0.2 },
+  { id: "cast-4", side: "right", top: 40, width: 38, offset: 0, src: url(cast4), delay: 0.28 },
+  { id: "cast-2", side: "left", top: 54.5, width: 48, offset: 0, src: url(cast2), delay: 0.35 },
+  { id: "cast-3", side: "right", top: 59, width: 41, offset: -1, src: url(cast3), delay: 0.42 },
 ];
