@@ -97,3 +97,15 @@ test("AI 결과를 한 번 더 걸러 성인·안전 규칙을 지킨다", async
   assert.match(d.visual, /^adult woman, /);
   assert.equal(d.visual.includes("uniform"), false);
 });
+
+test("기본 취향(뽀얀 피부·동안 얼굴)이 그림 프롬프트에 들어가고, 성인 문구는 유지된다", () => {
+  const p = portraitPrompt("female", "adult woman, long black hair");
+  assert.match(p, /porcelain-white skin/);
+  assert.match(p, /youthful-looking face/);
+  assert.match(p, /clearly an adult/);
+  for (const m of LOGIN_CAST) {
+    assert.match(m.visual, /fair porcelain-white skin/);
+    assert.doesNotMatch(m.visual, /sun-kissed|tan|athletic/);
+    assert.match(loginCastPrompt(m), /youthful-looking face/);
+  }
+});
