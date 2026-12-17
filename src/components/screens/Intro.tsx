@@ -171,7 +171,7 @@ function CastFigure({ slot }: { slot: CastSlot }) {
         src={slot.src}
         alt=""
         aria-hidden
-        className="anim-rise pointer-events-none absolute drop-shadow-[0_6px_10px_rgba(0,60,100,0.25)]"
+        className="anim-rise pointer-events-none absolute drop-shadow-[0_6px_10px_rgba(0,60,100,0.25)] [mask-image:linear-gradient(to_bottom,#000_82%,transparent)]"
         style={pos}
       />
     );
