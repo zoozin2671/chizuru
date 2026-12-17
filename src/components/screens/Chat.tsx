@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IMG } from "@/lib/assets";
 import {
+  AGE_RETRY_LINES,
+  ageReplyLines,
   BREAKUP_SCRIPT,
   greetingLines,
   josa,
@@ -10,8 +12,10 @@ import {
   NICK_ASK_AFTER,
   nickAskLines,
   nickReplyLines,
+  parseAge,
   parseNickname,
   REPLY_SCRIPTS,
+  REPLY_SCRIPTS_POLITE,
   STATUS_MESSAGES,
 } from "@/lib/mock";
 import { useStore } from "@/lib/store";
@@ -24,6 +28,7 @@ import { cx, MockBadge, Page } from "../ui";
 /* eslint-disable @next/next/no-img-element -- 정적 내보내기라 일반 img를 쓴다 */
 
 const uid = () => Math.random().toString(36).slice(2, 10);
+const msUntil = (at: number) => Math.max(0, at - Date.now());
 
 // 채팅방을 보고 있는지. 나가 있는 동안 온 답장은 안 읽은 메시지로 쌓인다.
 let roomOpen = false;
@@ -268,12 +273,15 @@ export function ChatRoom() {
         });
         at += 500 + Math.random() * 900;
       });
+      return at;
     },
     [add, update],
   );
 
   // 방에 들어오면 상대 메시지는 읽음 처리. 처음 열린 방이면 상대가 먼저 인사한다.
   const greetStarted = useRef(false);
+  // 상대가 보내기로 한 말풍선이 모두 끝나는 시각. 새 답장은 그 뒤에 이어 붙인다.
+  const queueEndAt = useRef(0);
   useEffect(() => {
     roomOpen = true;
     update((s) => ({ messages: s.messages.map((m) => (m.from === "partner" ? { ...m, read: true } : m)) }));
@@ -287,7 +295,8 @@ export function ChatRoom() {
           { id: uid(), from: "system", kind: "text", text: `${josa(name, "과", "와")}의 대화가 시작됐어요`, time: Date.now() },
         ],
       }));
-      playReply(greetingLines(speech, userName), undefined, { startAt: 1300, markRead: false });
+      update({ ageStage: "asking", callName: `${userName}님` });
+      queueEndAt.current = Date.now() + playReply(greetingLines(userName), undefined, { startAt: 1300, markRead: false });
     }
     return () => {
       roomOpen = false;
@@ -305,52 +314,83 @@ export function ChatRoom() {
     if (!t) return;
     setText("");
     add({ from: "me", kind: "text", text: t, read: false });
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-    setTyping(false);
     const count = state.userMsgCount + 1;
     update({ userMsgCount: count });
+    // 상대가 아직 보내는 중이면 그 말이 끝난 뒤에 이어서 답한다 (중간에 끊지 않음)
+    const wait = msUntil(queueEndAt.current);
+    const reply = (lines: string[], after?: () => void) => {
+      const start = wait > 0 ? wait + 900 : 1800;
+      queueEndAt.current = Date.now() + playReply(lines, after, { startAt: start });
+    };
 
     if (state.relationship === "breakup") {
       if (state.breakupStep === 1 || state.breakupStep === 2) {
         const lines = BREAKUP_SCRIPT.replies[state.breakupStep - 1];
         const nextStep = state.breakupStep + 1;
-        playReply(lines, () => update({ breakupStep: nextStep }));
+        reply(lines, () => update({ breakupStep: nextStep }));
       }
       return;
     }
 
     if (/헤어지|그만 만나/.test(t)) {
       if (state.pleadCount < 1) {
-        playReply(["…갑자기 왜 그래", "내가 뭐 서운하게 했어? 얘기해 주면 안 돼?", "한 번만 다시 생각해 줘 ㅠㅠ"], () =>
-          update((s) => ({ pleadCount: s.pleadCount + 1 })),
-        );
+        update((s) => ({ pleadCount: s.pleadCount + 1 }));
+        reply(["…갑자기 왜 그래", "내가 뭐 서운하게 했어? 얘기해 주면 안 돼?", "한 번만 다시 생각해 줘 ㅠㅠ"]);
       } else {
-        playReply(["…알겠어", "네 마음 받아들일게. 그동안 고마웠어"], () => endRelationship());
+        reply(["…알겠어", "네 마음 받아들일게. 그동안 고마웠어"], () => endRelationship());
       }
+      return;
+    }
+
+    // 첫 대화: 나이를 듣고 호칭과 말투를 정한다
+    if (state.ageStage === "asking") {
+      const age = parseAge(t);
+      if (age === null) {
+        reply(AGE_RETRY_LINES);
+        return;
+      }
+      const { lines, callName } = ageReplyLines({
+        speech,
+        partnerGender: state.gender ?? "female",
+        partnerName: name,
+        partnerAge: state.personality?.age ?? partner.age,
+        userName,
+        userAge: age,
+      });
+      // 상태는 바로 바꾸고(내가 이어서 보내도 유지), 답장은 순서대로 보여준다
+      update((s) => ({
+        ageStage: "done",
+        userAge: age,
+        callName,
+        userMsgCount: 0,
+        memories: [{ id: uid(), text: `나이 ${age}살, '${callName}'${withRago(callName).slice(callName.length)} 부르기로 함`, tag: "호칭" }, ...s.memories],
+      }));
+      reply(lines);
       return;
     }
 
     // 애칭: 물어본 뒤 내 다음 답을 애칭으로 쓴다
     if (state.nickAsked && !state.nickname) {
       const nick = parseNickname(t) || "자기";
-      playReply(nickReplyLines(speech, nick), () =>
-        update((s) => ({
-          nickname: nick,
-          memories: [{ id: uid(), text: `애칭: '${nick}'${withRago(nick).slice(nick.length)} 불러 주길 원함`, tag: "애칭" }, ...s.memories],
-        })),
-      );
+      update((s) => ({
+        nickname: nick,
+        callName: nick,
+        memories: [{ id: uid(), text: `애칭: '${nick}'${withRago(nick).slice(nick.length)} 불러 주길 원함`, tag: "애칭" }, ...s.memories],
+      }));
+      reply(nickReplyLines(speech, nick));
       return;
     }
 
-    const lines = REPLY_SCRIPTS[scriptIdx.current % REPLY_SCRIPTS.length];
+    const scripts = speech === "존댓말" ? REPLY_SCRIPTS_POLITE : REPLY_SCRIPTS;
+    const lines = scripts[scriptIdx.current % scripts.length];
     scriptIdx.current += 1;
-    // 애칭: 시안에서는 내가 3번 말한 뒤 상대가 먼저 물어본다
-    if (!state.nickname && !state.nickAsked && count >= NICK_ASK_AFTER) {
-      playReply([...lines.slice(0, 2), ...nickAskLines(speech, userName)], () => update({ nickAsked: true }));
+    // 애칭: 시안에서는 호칭을 정한 뒤 내가 3번 더 말하면 상대가 먼저 물어본다
+    if (state.ageStage === "done" && !state.nickname && !state.nickAsked && count >= NICK_ASK_AFTER) {
+      update({ nickAsked: true });
+      reply([...lines.slice(0, 2), ...nickAskLines(speech, state.callName || `${userName}님`)]);
       return;
     }
-    playReply(lines);
+    reply(lines);
   };
 
   const endRelationship = () =>

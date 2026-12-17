@@ -169,20 +169,70 @@ export function withRago(word: string) {
   return `${word}${hasBatchim ? "이라고" : "라고"}`;
 }
 
-/** 첫 선톡: 톡방이 열리면 상대가 먼저 인사한다 */
-export function greetingLines(speech: "반말" | "존댓말", userName: string): string[] {
-  const who = `${userName}님`;
-  return speech === "존댓말"
-    ? ["안녕하세요!", `${who} 맞으시죠? ㅎㅎ`, "연락 기다리고 있었어요. 오늘 하루는 어땠어요?"]
-    : ["안녕!", `${who} 맞지? ㅎㅎ`, "연락 기다리고 있었어. 오늘 하루는 어땠어?"];
+type Speech = "반말" | "존댓말";
+
+/** 첫 선톡: 처음엔 누구든 존댓말로 인사하고, 호칭을 정하고 싶다며 나이를 묻는다 */
+export function greetingLines(userName: string): string[] {
+  return [
+    "안녕하세요!",
+    `${userName}님 맞으시죠? 반가워요 ㅎㅎ`,
+    "근데 서로 뭐라고 부를지 정하고 싶어서요",
+    "혹시 나이가 어떻게 되세요?",
+  ];
 }
 
-/** 애칭 묻기: 시안에서는 내가 메시지를 3번 보낸 뒤 상대가 먼저 물어본다 */
+export function parseAge(text: string): number | null {
+  const m = text.match(/\d{1,3}/);
+  if (!m) return null;
+  const n = Number(m[0]);
+  return n >= 18 && n <= 99 ? n : null;
+}
+export const AGE_RETRY_LINES = ["앗 몇 살인지 숫자로 알려주실 수 있어요? ㅎㅎ"];
+
+/**
+ * 나이를 듣고 호칭과 말투를 정한다.
+ * - 내 나이가 더 많으면: 여자친구는 "OO오빠", 남자친구는 "OO누나"
+ * - 내가 더 어리면: 이름으로 부르고, 상대를 "OO누나/OO오빠"라고 부르라고 한다
+ * - 동갑이면: 이름으로 부르기
+ * - 이후 말투는 성격 설정(반말/존댓말)을 따른다
+ * 사용자 성별은 아직 묻지 않으므로, 상대와 반대 성별로 가정한다(시안).
+ */
+export function ageReplyLines(opts: {
+  speech: Speech;
+  partnerGender: PartnerGender;
+  partnerName: string;
+  partnerAge: number;
+  userName: string;
+  userAge: number;
+}): { lines: string[]; callName: string } {
+  const { speech, partnerGender, partnerName, partnerAge, userName, userAge } = opts;
+  const polite = speech === "존댓말";
+  const myTitleForPartner = partnerGender === "female" ? "누나" : "오빠"; // 상대가 연상일 때 스스로 부르라는 말
+  if (userAge > partnerAge) {
+    const call = `${userName}${partnerGender === "female" ? "오빠" : "누나"}`;
+    return polite
+      ? { callName: call, lines: [`와 저보다 ${userAge - partnerAge}살 많으시네요!`, `그럼 ${withRago(call)} 부를게요 ㅎㅎ`, "이렇게 부르니까 좀 설레는데요?"] }
+      : { callName: call, lines: [`오 ${partnerGender === "female" ? "오빠" : "누나"}네!`, `그럼 ${withRago(call)} 부를게 ㅎㅎ`, "이제 말 편하게 해도 되지? 오늘 하루는 어땠어?"] };
+  }
+  if (userAge < partnerAge) {
+    const call = josa(userName, "이", "");
+    const me = `${partnerName}${myTitleForPartner}`;
+    return polite
+      ? { callName: `${userName}씨`, lines: [`아 제가 ${partnerAge - userAge}살 더 많네요 ㅎㅎ`, `${userName}씨라고 불러도 될까요?`, `저는 편하게 ${withRago(me)} 불러 주세요!`] }
+      : { callName: call, lines: [`내가 ${partnerAge - userAge}살 더 많네 ㅎㅎ`, `그럼 난 ${withRago(call)} 부를게!`, `넌 ${withRago(me)} 불러줘~ 우리 이제 말 편하게 하자`] };
+  }
+  const call = userName;
+  return polite
+    ? { callName: `${userName}씨`, lines: ["헐 저희 동갑이에요!", `그럼 ${userName}씨라고 부를게요 ㅎㅎ 반가워요`] }
+    : { callName: call, lines: ["헐 우리 동갑이야!", `그럼 그냥 이름 부를게 ㅎㅎ ${josa(userName, "아", "야")}~`, "말 편하게 하자! 오늘 하루는 어땠어?"] };
+}
+
+/** 애칭 묻기: 호칭을 정한 뒤, 시안에서는 내가 메시지를 3번 더 보내면 상대가 먼저 물어본다 */
 export const NICK_ASK_AFTER = 3;
-export function nickAskLines(speech: "반말" | "존댓말", userName: string): string[] {
+export function nickAskLines(speech: Speech, callName: string): string[] {
   return speech === "존댓말"
-    ? ["아 근데요", `계속 '${userName}님'이라고 부르니까 좀 어색한 것 같아요 ㅎㅎ`, "혹시 제가 뭐라고 불러 드리면 좋을까요?"]
-    : ["아 근데", `우리 계속 '${userName}님'이라고 부르는 거 좀 어색하지 않아? ㅎㅎ`, "뭐라고 불러줬으면 좋겠어?"];
+    ? ["아 근데요", `'${callName}'도 좋은데, 혹시 따로 불리고 싶은 애칭 있어요? ㅎㅎ`]
+    : ["아 근데", `'${callName}'도 좋은데 ㅎㅎ 혹시 따로 불리고 싶은 애칭 있어?`];
 }
 export function parseNickname(text: string) {
   return text
@@ -193,11 +243,19 @@ export function parseNickname(text: string) {
     .trim()
     .slice(0, 8);
 }
-export function nickReplyLines(speech: "반말" | "존댓말", nick: string): string[] {
+export function nickReplyLines(speech: Speech, nick: string): string[] {
   return speech === "존댓말"
     ? [`좋아요 ㅎㅎ 이제부터 ${withRago(nick)} 부를게요!`, "왠지 더 가까워진 느낌이에요"]
     : [`좋아 ㅎㅎ 이제부터 ${withRago(nick)} 부를게!`, `${nick}~ 벌써 입에 붙는다`];
 }
+
+/** 존댓말 설정일 때 쓰는 일반 답장 예시 */
+export const REPLY_SCRIPTS_POLITE: string[][] = [
+  ["헐 진짜요?", "ㅋㅋㅋㅋ 아 너무 웃겨요", "저도 오늘 비슷한 일 있었는데 나중에 얘기해 드릴게요"],
+  ["아 그거 완전 좋다", "다음에 같이 가요! 약속한 거예요 ㅎㅎ"],
+  ["음 저는 솔직히 그건 좀 별로였어요 ㅋㅋ", "근데 좋다고 하시니까 다시 볼까 싶기도 하고요"],
+  ["잠깐만요 팀장님이 불러서 ㅠㅠ", "아 미안해요 방금 봤어요!"],
+];
 
 /** 카카오톡식 프로필의 상태 메시지 예시 */
 export const STATUS_MESSAGES = ["오늘 바다 색 진짜 예쁘다", "파도 소리 들으면서 산책 중", "선크림 꼭 바르기 ☀️", "주말엔 바다 보러 갈래"];
