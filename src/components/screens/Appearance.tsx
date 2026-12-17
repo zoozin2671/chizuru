@@ -81,8 +81,8 @@ function AnimeSearch({
     setPicked(picked.some((p) => p.id === c.id) ? picked.filter((p) => p.id !== c.id) : [...picked, c]);
 
   return (
-    <div className="flex-1 px-5 pt-2">
-      <h1 className="text-[22px] font-bold leading-snug">좋아하는 애니 캐릭터를 골라 주세요</h1>
+    <div className="relative flex-1 px-5 pt-2">
+      <h1 className="text-[26px] leading-snug">좋아하는 애니 캐릭터를 골라 주세요</h1>
       <p className="mt-1.5 text-[14px] text-ink-soft">
         여러 명 골라도 돼요. 고른 캐릭터들의 머리색·눈매·분위기를 참고해요.
       </p>
@@ -100,7 +100,7 @@ function AnimeSearch({
             if (!e.target.value.trim()) setResults([]);
           }}
           placeholder="캐릭터 이름 (한글·영어·일본어)"
-          className="h-12 w-full rounded-2xl border border-line bg-white pl-10 pr-4 text-[16px] outline-none focus:border-rose-brand"
+          className="h-12 w-full rounded-2xl border-2 border-white bg-white/95 pl-10 pr-4 text-[16px] shadow-[0_3px_0_#cfe9f3] outline-none focus:border-rose-brand"
         />
       </div>
       <p className="mt-2 flex items-center gap-1.5 text-[12px] text-ink-soft">
@@ -136,7 +136,7 @@ function AnimeSearch({
           </div>
         )}
         {!loading && query.trim() && (
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-white">
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl border-2 border-white bg-white/95 shadow-[0_3px_0_#e8cf98]">
             {results.map((c) => {
               const on = picked.some((p) => p.id === c.id);
               return (
@@ -163,7 +163,7 @@ function AnimeSearch({
           </ul>
         )}
         {!query.trim() && picked.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-[13px] leading-relaxed text-ink-soft">
+          <div className="rounded-2xl border-2 border-dashed border-white bg-white/40 px-4 py-8 text-center text-[13px] leading-relaxed text-ink-soft">
             예: &quot;미오&quot;, &quot;카페&quot;, &quot;Haruka&quot;
             <br />
             원작 캐릭터가 학생이어도 외형 느낌만 가져오고,
@@ -183,31 +183,32 @@ function OptionsForm({
   opts: AppearanceOptions;
   setOpts: (v: AppearanceOptions) => void;
 }) {
-  const choose = (key: string, value: string, multi?: boolean) => {
+  // 모든 항목 여러 개 선택. "상관없음"을 누르면 고른 것이 모두 풀린다.
+  const choose = (key: string, value: string) => {
     const cur = opts[key] ?? [];
-    let nextVals: string[];
-    if (value === NO_PREF) nextVals = [];
-    else if (multi) nextVals = cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value];
-    else nextVals = cur[0] === value ? [] : [value];
+    const nextVals =
+      value === NO_PREF ? [] : cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value];
     setOpts({ ...opts, [key]: nextVals });
   };
 
   return (
-    <div className="flex-1 px-5 pt-2">
-      <h1 className="text-[22px] font-bold leading-snug">세부 외형을 골라 주세요</h1>
-      <p className="mt-1.5 text-[14px] text-ink-soft">모두 선택 사항이에요. 안 고르면 &quot;상관없음&quot;이에요.</p>
+    <div className="relative flex-1 px-5 pt-2">
+      <h1 className="text-[26px] leading-snug">세부 외형을 골라 주세요</h1>
+      <p className="mt-1.5 text-[14px] text-ink-soft">
+        그림체는 2D 애니풍이에요. 항목마다 여러 개 고를 수 있고, 안 고르면 &quot;상관없음&quot;이에요.
+      </p>
       <div className="mt-6 flex flex-col gap-6 pb-6">
         {APPEARANCE_CATEGORIES.map((cat) => {
           const cur = opts[cat.key] ?? [];
           return (
             <section key={cat.key}>
-              <SectionTitle sub={cat.multi ? "여러 개 고를 수 있어요" : undefined}>{cat.label}</SectionTitle>
+              <SectionTitle>{cat.label}</SectionTitle>
               <div className="flex flex-wrap gap-2">
                 <Chip muted active={cur.length === 0} onClick={() => choose(cat.key, NO_PREF)}>
                   {NO_PREF}
                 </Chip>
                 {cat.options.map((o) => (
-                  <Chip key={o} active={cur.includes(o)} onClick={() => choose(cat.key, o, cat.multi)}>
+                  <Chip key={o} active={cur.includes(o)} onClick={() => choose(cat.key, o)}>
                     {o}
                   </Chip>
                 ))}

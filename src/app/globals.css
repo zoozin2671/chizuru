@@ -1,29 +1,44 @@
 @import "tailwindcss";
 
+/* 밝고 화창한 바다 테마 (2D 애니메이션 느낌) */
 @theme {
-  --color-rose-brand: #ff5c8a;
-  --color-rose-soft: #ffe3ec;
-  --color-rose-deep: #e23e6e;
-  --color-cream: #fff8f5;
-  --color-ink: #2b2230;
-  --color-ink-soft: #6f6375;
-  --color-line: #f0e4ea;
-  --color-chat-bg: #ece6f1;
-  --color-bubble-me: #ffd3e0;
+  /* 이름은 1차 시안 그대로 두고 색만 바다 톤으로 바꿨다 */
+  --color-rose-brand: #17a6dc; /* 바다 파랑: 주요 버튼·선택 */
+  --color-rose-soft: #dcf3fb; /* 옅은 물빛 */
+  --color-rose-deep: #0a77a6; /* 깊은 바다 */
+  --color-coral: #ff6f61;
+  --color-sun: #ffd23f;
+  --color-sand: #fbeccb;
+  --color-sand-deep: #e8cf98;
+  --color-seaglass: #2fd0c4;
+  --color-cream: #fffaf0;
+  --color-ink: #1d3b4f;
+  --color-ink-soft: #5b7688;
+  --color-line: #d6ecf4;
+  --color-chat-bg: #d8f1f8;
+  --color-bubble-me: #ffe680;
   --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
     "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --font-display: "Jua", -apple-system, "Apple SD Gothic Neo", sans-serif;
 }
 
 html,
 body {
-  background: #f6eef2;
+  background: #cfeefb;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
 
-/* 아이폰 노치·홈 바 영역 */
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
 .pt-safe {
   padding-top: max(env(safe-area-inset-top), 0px);
 }
@@ -38,10 +53,115 @@ body {
   scrollbar-width: none;
 }
 
+/* 하늘 → 모래사장 배경 */
+.bg-beach {
+  background:
+    radial-gradient(120% 60% at 50% -10%, #9fdcf8 0%, rgba(159, 220, 248, 0) 60%),
+    linear-gradient(180deg, #c6ecfd 0%, #eaf8ff 26%, #fffaf0 58%, #fbeccb 100%);
+}
+
+/* 채팅방 바닥: 옅은 물결 무늬 */
+.bg-sea-chat {
+  background-color: #d8f1f8;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40' viewBox='0 0 120 40'%3E%3Cpath d='M0 20 Q15 12 30 20 T60 20 T90 20 T120 20' fill='none' stroke='%23ffffff' stroke-opacity='.45' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* 조약돌 선택지: 결 무늬 */
+.pebble {
+  background-color: #efe7da;
+  background-image:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.85) 0 18%, rgba(255, 255, 255, 0) 40%),
+    radial-gradient(circle at 70% 70%, rgba(0, 0, 0, 0.05) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 20% 65%, rgba(0, 0, 0, 0.05) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 82% 34%, rgba(0, 0, 0, 0.05) 0 1px, transparent 1.6px);
+  box-shadow:
+    inset 0 -3px 0 rgba(120, 96, 60, 0.12),
+    0 3px 0 rgba(120, 96, 60, 0.16),
+    0 6px 10px -6px rgba(90, 70, 40, 0.35);
+}
+.pebble-on {
+  background-color: #24bfe0;
+  background-image:
+    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.75) 0 14%, rgba(255, 255, 255, 0) 38%),
+    linear-gradient(160deg, #5fe0ea 0%, #17a6dc 100%);
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 80, 120, 0.35);
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 70, 110, 0.25),
+    0 3px 0 #0a77a6,
+    0 0 0 3px rgba(255, 255, 255, 0.9),
+    0 8px 16px -6px rgba(10, 119, 166, 0.6);
+}
+.pebble-sand {
+  background-color: #f7e6bf;
+}
+.pebble-sand-on {
+  background-color: #bfeef4;
+  background-image:
+    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.8) 0 14%, rgba(255, 255, 255, 0) 38%);
+  color: #0a77a6;
+  box-shadow:
+    inset 0 -3px 0 rgba(10, 119, 166, 0.15),
+    0 3px 0 rgba(10, 119, 166, 0.35),
+    0 0 0 3px rgba(255, 255, 255, 0.9);
+}
+
+/* 게임 버튼 */
+.btn-sea {
+  background: linear-gradient(180deg, #4cc8f0 0%, #17a6dc 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 4px 0 #0a77a6,
+    0 10px 18px -8px rgba(10, 119, 166, 0.7);
+  text-shadow: 0 1px 0 rgba(0, 70, 110, 0.35);
+}
+.btn-sea:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 1px 0 #0a77a6;
+}
+
+/* 슬라이더: 모래 → 바다 물결, 손잡이는 조약돌 */
+input[type="range"].range-sea {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+}
+input[type="range"].range-sea::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f3dfae, #8fe0ec 60%, #17a6dc);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+input[type="range"].range-sea::-moz-range-track {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f3dfae, #8fe0ec 60%, #17a6dc);
+}
+input[type="range"].range-sea::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;
+  height: 24px;
+  margin-top: -7px;
+  border-radius: 55% 45% 52% 48% / 60% 55% 45% 40%;
+  background: radial-gradient(circle at 32% 28%, #fff 0 18%, #f1eadf 45%, #d9cdb8 100%);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 0 rgba(120, 96, 60, 0.3), 0 4px 8px rgba(0, 0, 0, 0.18);
+}
+input[type="range"].range-sea::-moz-range-thumb {
+  width: 28px;
+  height: 22px;
+  border-radius: 55% 45% 52% 48% / 60% 55% 45% 40%;
+  background: radial-gradient(circle at 32% 28%, #fff 0 18%, #f1eadf 45%, #d9cdb8 100%);
+  border: 2px solid #fff;
+}
+
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -49,26 +169,59 @@ body {
   }
 }
 .animate-fade-up {
-  animation: fade-up 0.35s ease-out both;
+  animation: fade-up 0.45s ease-out both;
 }
 
-@keyframes heartbeat {
+@keyframes bob {
   0%,
   100% {
-    transform: scale(1);
+    transform: translateY(0);
   }
-  15% {
-    transform: scale(1.15);
-  }
-  30% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.1);
+  50% {
+    transform: translateY(-5px);
   }
 }
-.animate-heartbeat {
-  animation: heartbeat 1.4s ease-in-out infinite;
+.animate-bob {
+  animation: bob 4s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.6) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(20deg);
+  }
+}
+.animate-twinkle {
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+
+@keyframes slow-zoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.045);
+  }
+}
+.animate-slow-zoom {
+  animation: slow-zoom 18s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-6%);
+  }
+  to {
+    transform: translateX(6%);
+  }
+}
+.animate-drift {
+  animation: drift 14s ease-in-out infinite alternate;
 }
 
 @keyframes typing-dot {
@@ -87,6 +240,165 @@ body {
   animation: typing-dot 1.2s infinite;
 }
 
-input[type="range"] {
-  accent-color: var(--color-rose-brand);
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+.animate-shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-26px) scale(1);
+  }
+}
+.animate-float-up {
+  animation: float-up 1.3s ease-out both;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-pop {
+  animation: pop 0.45s ease-out;
+}
+
+/* 스플래시 로고 요소 */
+@keyframes hex-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.7) rotate(-30deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.04) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+@keyframes plus-in {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-180deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.3) rotate(10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+.anim-hex {
+  animation: hex-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.anim-plus {
+  animation: plus-in 0.5s 0.85s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.anim-rise {
+  animation: rise-in 0.55s ease-out both;
+}
+
+/* 채팅방이 열릴 때 물결 */
+@keyframes wave-rise {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes wave-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes ripple {
+  from {
+    opacity: 0.7;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+.animate-ripple {
+  animation: ripple 1.8s ease-out infinite;
+}
+@keyframes coin-fly {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4) rotateY(0deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.2) rotateY(360deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotateY(540deg);
+  }
+  100% {
+    opacity: 0.2;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.35) rotateY(720deg);
+  }
+}
+.animate-coin-fly {
+  animation: coin-fly 1.25s cubic-bezier(0.5, 0, 0.6, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

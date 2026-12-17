@@ -2,7 +2,7 @@
 
 import { Appearance } from "@/components/screens/Appearance";
 import { Candidates } from "@/components/screens/Candidates";
-import { ChatList, ChatRoom } from "@/components/screens/Chat";
+import { ChatIntro, ChatList, ChatRoom } from "@/components/screens/Chat";
 import { AgeGate, GenderSelect, Login, Splash, Underage } from "@/components/screens/Intro";
 import { Notice } from "@/components/screens/Notice";
 import { Personality } from "@/components/screens/Personality";
@@ -12,7 +12,7 @@ import { StoreProvider, useStore } from "@/lib/store";
 function Router() {
   const { state } = useStore();
   // 연인이 없는데 채팅·설정 화면으로 오면 처음으로 돌린다.
-  const needsPartner = ["chatList", "chatRoom", "settings", "memories"].includes(state.screen);
+  const needsPartner = ["chatIntro", "chatList", "chatRoom", "settings", "memories"].includes(state.screen);
   if (needsPartner && !state.partner) return <Login />;
 
   switch (state.screen) {
@@ -34,6 +34,8 @@ function Router() {
       return <Personality />;
     case "notice":
       return <Notice />;
+    case "chatIntro":
+      return <ChatIntro />;
     case "chatList":
       return <ChatList />;
     case "chatRoom":

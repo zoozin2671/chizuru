@@ -1,7 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { BREAKUP_SCRIPT, REPLY_SCRIPTS } from "@/lib/mock";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { IMG } from "@/lib/assets";
+import {
+  BREAKUP_SCRIPT,
+  greetingLines,
+  josa,
+  withRago,
+  NICK_ASK_AFTER,
+  nickAskLines,
+  nickReplyLines,
+  parseNickname,
+  REPLY_SCRIPTS,
+  STATUS_MESSAGES,
+} from "@/lib/mock";
 import { useStore } from "@/lib/store";
 import { fullDate, hm, listTime } from "@/lib/time";
 import type { ChatMessage } from "@/lib/types";
@@ -9,12 +21,125 @@ import { Portrait } from "../Avatar";
 import { TabBar } from "../TabBar";
 import { cx, MockBadge, Page } from "../ui";
 
+/* eslint-disable @next/next/no-img-element -- 정적 내보내기라 일반 img를 쓴다 */
+
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 // 채팅방을 보고 있는지. 나가 있는 동안 온 답장은 안 읽은 메시지로 쌓인다.
 let roomOpen = false;
 
-/** 9) 채팅 목록 (카카오톡 비슷한 모양) */
+/** 채팅방이 처음 열릴 때의 짧은 연출: 물결이 차오르고 상대 프로필이 떠오른다 */
+export function ChatIntro() {
+  const { state, go } = useStore();
+  const partner = state.partner!;
+  const name = state.personality?.name ?? partner.name;
+  useEffect(() => {
+    const t = setTimeout(() => go("chatRoom"), 3000);
+    return () => clearTimeout(t);
+  }, [go]);
+  return (
+    <Page clouds className="items-center justify-center overflow-hidden" bg="bg-beach">
+      <div className="relative z-10 flex flex-col items-center">
+        <div className="relative">
+          <span className="animate-ripple absolute inset-0 rounded-[38px] border-4 border-white" />
+          <span className="animate-ripple absolute inset-0 rounded-[38px] border-4 border-white [animation-delay:0.6s]" />
+          <div className="anim-hex rounded-[38px] border-4 border-white shadow-[0_10px_24px_-6px_rgba(10,119,166,0.5)]">
+            <Portrait c={partner} size={112} rounded="rounded-[34px]" />
+          </div>
+        </div>
+        <p className="anim-rise font-display mt-7 text-[26px] text-ink [animation-delay:0.5s]">{name}</p>
+        <p className="anim-rise mt-1 text-[15px] text-ink-soft [animation-delay:0.8s]">{josa(name, "과", "와")}의 채팅방이 열렸어요</p>
+        <div className="anim-rise mt-6 flex gap-1.5 [animation-delay:1.1s]">
+          {[0, 1, 2].map((d) => (
+            <span key={d} className="typing-dot h-2 w-2 rounded-full bg-rose-brand" style={{ animationDelay: `${d * 0.15}s` }} />
+          ))}
+        </div>
+      </div>
+      {/* 아래에서 차오르는 물결 */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] animate-[wave-rise_1.6s_ease-out_both]">
+        <div className="absolute -top-6 left-0 flex w-[200%] animate-[wave-slide_6s_linear_infinite]">
+          {[0, 1].map((k) => (
+            <svg key={k} viewBox="0 0 400 30" className="h-8 w-1/2" preserveAspectRatio="none">
+              <path d="M0 15 Q25 0 50 15 T100 15 T150 15 T200 15 T250 15 T300 15 T350 15 T400 15 V30 H0 Z" fill="#7fd8ec" />
+            </svg>
+          ))}
+        </div>
+        <div className="h-full bg-gradient-to-b from-[#7fd8ec] to-[#17a6dc]" />
+      </div>
+    </Page>
+  );
+}
+
+/** 카카오톡 비슷한 프로필 화면. 프로필 사진·배경 사진을 눌러 크게 볼 수 있다. */
+export function ProfileView({ onClose, onChat }: { onClose: () => void; onChat?: () => void }) {
+  const { state } = useStore();
+  const partner = state.partner!;
+  const name = state.personality?.name ?? partner.name;
+  const status = STATUS_MESSAGES[name.length % STATUS_MESSAGES.length];
+  const [viewer, setViewer] = useState<null | "photo" | "bg">(null);
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-center bg-black">
+      <div className="animate-fade-up relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden">
+        <button aria-label="배경 사진 보기" onClick={() => setViewer("bg")} className="absolute inset-0">
+          <img src={IMG.beach} alt="" className="h-full w-full object-cover" />
+          <span className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/0 to-black/65" />
+        </button>
+        <div className="pt-safe relative flex h-14 items-center px-3">
+          <button aria-label="닫기" onClick={onClose} className="flex h-10 w-10 items-center justify-center text-white">
+            <svg width="22" height="22" viewBox="0 0 24 24">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div className="relative mt-auto flex flex-col items-center px-6 pb-4">
+          <button aria-label="프로필 사진 보기" onClick={() => setViewer("photo")} className="rounded-[38px] border-2 border-white/80">
+            <Portrait c={partner} size={104} rounded="rounded-[36px]" />
+          </button>
+          <p className="mt-3 text-[20px] font-semibold text-white">{name}</p>
+          <p className="mt-1 text-[14px] text-white/85">{status}</p>
+        </div>
+        <div className="pb-safe relative border-t border-white/25 pt-3">
+          <div className="flex justify-center">
+            <button onClick={onChat ?? onClose} className="flex w-24 flex-col items-center gap-1.5 py-2 text-[12px] text-white">
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <path
+                  d="M12 4C7 4 3 7.1 3 11c0 2.4 1.5 4.5 3.8 5.8L6 20l3.8-2.2c.7.1 1.4.2 2.2.2 5 0 9-3.1 9-7s-4-7-9-7z"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                />
+              </svg>
+              1:1 채팅
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {viewer && (
+        <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black" onClick={() => setViewer(null)}>
+          <button aria-label="닫기" className="pt-safe absolute left-3 top-3 h-10 w-10 text-white">
+            <svg width="22" height="22" viewBox="0 0 24 24">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+          </button>
+          {viewer === "photo" ? (
+            <div className="aspect-square w-full max-w-[430px]">
+              <Portrait c={partner} size="fill" rounded="rounded-none" />
+            </div>
+          ) : (
+            <img src={IMG.beach} alt="배경 사진" className="max-h-full w-full max-w-[430px] object-contain" />
+          )}
+          <p className="mt-3 text-[13px] text-white/60">
+            {viewer === "photo" ? "프로필 사진 자리 (2단계에서 AI 이미지)" : "배경 사진"}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 9) 채팅 목록 */
 export function ChatList() {
   const { state, update, go } = useStore();
   const partner = state.partner;
@@ -23,6 +148,7 @@ export function ChatList() {
   const last = visible[visible.length - 1];
   const unread = state.messages.filter((m) => m.from === "partner" && !m.read).length;
   const [notifyNote, setNotifyNote] = useState("");
+  const [profile, setProfile] = useState(false);
 
   const askNotify = async () => {
     // 아이폰은 홈 화면에 추가한 앱에서, 버튼을 눌렀을 때만 알림 권한을 물을 수 있다.
@@ -42,109 +168,137 @@ export function ChatList() {
   };
 
   return (
-    <Page bg="bg-white">
-      <header className="pt-safe sticky top-0 z-10 bg-white">
+    <Page>
+      <header className="pt-safe sticky top-0 z-10">
         <div className="flex h-14 items-center justify-between px-5">
-          <h1 className="text-[22px] font-bold">채팅</h1>
+          <h1 className="text-[26px]">채팅</h1>
           <MockBadge>UI 시안</MockBadge>
         </div>
       </header>
 
       {!state.notifyAsked && (
-        <div className="mx-4 mb-2 flex items-center gap-3 rounded-2xl bg-rose-soft p-3.5">
+        <div className="relative mx-4 mb-2 flex items-center gap-3 rounded-2xl border-2 border-white bg-white/85 p-3.5 shadow-[0_3px_0_#cfe9f3]">
           <span className="text-[22px]">🔔</span>
           <div className="flex-1">
             <p className="text-[14px] font-semibold">{name}의 문자를 알림으로 받아요</p>
             <p className="text-[12px] text-ink-soft">앱을 닫아도 연락이 오면 알려줘요</p>
           </div>
-          <button onClick={askNotify} className="h-9 rounded-full bg-rose-brand px-3.5 text-[13px] font-semibold text-white">
+          <button onClick={askNotify} className="btn-sea font-display h-9 rounded-full border-2 border-white px-3.5 text-[14px] text-white">
             알림 받기
           </button>
         </div>
       )}
-      {notifyNote && <p className="mx-5 mb-2 text-[12px] text-ink-soft">{notifyNote}</p>}
+      {notifyNote && <p className="relative mx-5 mb-2 text-[12px] text-ink-soft">{notifyNote}</p>}
 
-      <div className="flex-1">
+      <div className="relative flex-1 px-3">
         {partner && (
-          <button onClick={() => go("chatRoom")} className="flex w-full items-center gap-3 px-5 py-3 text-left active:bg-black/5">
-            <Portrait c={partner} size={52} rounded="rounded-[20px]" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[16px] font-semibold">
-                {name}
-                {state.relationship === "breakup" && <span className="ml-1.5 text-[12px] font-normal text-ink-soft">이별</span>}
-              </p>
-              <p className="truncate text-[14px] text-ink-soft">
-                {last ? (last.kind === "photo" ? "사진을 보냈어요" : last.text) : "대화를 시작해 보세요"}
-              </p>
-            </div>
-            <div className="flex flex-col items-end gap-1">
-              <span className="text-[12px] text-ink-soft">{last ? listTime(last.time) : ""}</span>
-              {unread > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-brand px-1.5 text-[11px] font-bold text-white">
-                  {unread}
-                </span>
-              )}
-            </div>
-          </button>
+          <div className="flex w-full items-center gap-3 rounded-2xl bg-white/70 px-3 py-3">
+            <button aria-label={`${name} 프로필 보기`} onClick={() => setProfile(true)}>
+              <Portrait c={partner} size={54} rounded="rounded-[20px]" />
+            </button>
+            <button onClick={() => go("chatRoom")} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+              <div className="min-w-0 flex-1">
+                <p className="text-[16px] font-semibold">
+                  {name}
+                  {state.relationship === "breakup" && <span className="ml-1.5 text-[12px] font-normal text-ink-soft">이별</span>}
+                </p>
+                <p className="truncate text-[14px] text-ink-soft">
+                  {last ? (last.kind === "photo" ? "사진을 보냈어요" : last.text) : "새로운 채팅방이 열렸어요"}
+                </p>
+              </div>
+              <div className="flex flex-col items-end gap-1">
+                <span className="text-[12px] text-ink-soft">{last ? listTime(last.time) : ""}</span>
+                {unread > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-coral px-1.5 text-[11px] font-bold text-white">
+                    {unread}
+                  </span>
+                )}
+              </div>
+            </button>
+          </div>
         )}
         <p className="px-5 pt-6 text-center text-[12px] text-ink-soft">연인은 한 명만 만날 수 있어요.</p>
       </div>
       <TabBar active="chat" />
+      {profile && <ProfileView onClose={() => setProfile(false)} onChat={() => go("chatRoom")} />}
     </Page>
   );
 }
 
-/** 10) 채팅방: 나눠 보내기, 입력 중 표시, 읽음(1) 표시를 시연한다 */
+/** 10) 채팅방: 첫 선톡, 나눠 보내기, 입력 중, 읽음(1), 애칭 정하기, 이별·재회 시연 */
 export function ChatRoom() {
   const { state, update, go } = useStore();
   const partner = state.partner!;
   const name = state.personality?.name ?? partner.name;
+  const speech = state.personality?.speech ?? "반말";
+  const userName = state.userName || "OO";
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
+  const [profile, setProfile] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const scriptIdx = useRef(0);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [photo, setPhoto] = useState<string | null>(null);
 
-  const add = (m: Omit<ChatMessage, "id" | "time">) =>
-    update((s) => ({ messages: [...s.messages, { ...m, id: uid(), time: Date.now() }] }));
+  const add = useCallback(
+    (m: Omit<ChatMessage, "id" | "time">) =>
+      update((s) => ({ messages: [...s.messages, { ...m, id: uid(), time: Date.now() }] })),
+    [update],
+  );
+  const later = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms));
 
-  // 방에 들어오면 상대 메시지는 읽음 처리
+  /** 말풍선 여러 개를 '입력 중…'과 함께 순서대로 보낸다 */
+  const playReply = useCallback(
+    (lines: string[], after?: () => void, opts?: { startAt?: number; markRead?: boolean }) => {
+      const push = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms));
+      if (opts?.markRead !== false) {
+        push(1200, () =>
+          update((s) => ({ messages: s.messages.map((m) => (m.from === "me" ? { ...m, read: true } : m)) })),
+        );
+      }
+      let at = opts?.startAt ?? 1800;
+      lines.forEach((line, i) => {
+        const typingMs = 700 + line.length * 70;
+        push(at, () => setTyping(true));
+        at += typingMs;
+        push(at, () => {
+          setTyping(false);
+          add({ from: "partner", kind: "text", text: line, read: roomOpen });
+          if (i === lines.length - 1) after?.();
+        });
+        at += 500 + Math.random() * 900;
+      });
+    },
+    [add, update],
+  );
+
+  // 방에 들어오면 상대 메시지는 읽음 처리. 처음 열린 방이면 상대가 먼저 인사한다.
+  const greetStarted = useRef(false);
   useEffect(() => {
     roomOpen = true;
     update((s) => ({ messages: s.messages.map((m) => (m.from === "partner" ? { ...m, read: true } : m)) }));
-    // 방을 나가도 답장 예약은 그대로 둔다(나중에 안 읽은 메시지로 도착).
+    if (!state.greeted && !greetStarted.current) {
+      greetStarted.current = true;
+      update((s) => ({
+        greeted: true,
+        messages: [
+          ...s.messages,
+          { id: uid(), from: "system", kind: "date", text: "", time: Date.now() },
+          { id: uid(), from: "system", kind: "text", text: `${josa(name, "과", "와")}의 대화가 시작됐어요`, time: Date.now() },
+        ],
+      }));
+      playReply(greetingLines(speech, userName), undefined, { startAt: 1300, markRead: false });
+    }
     return () => {
       roomOpen = false;
     };
-  }, [update]);
+    // 방에 들어올 때 한 번만 실행
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [state.messages.length, typing]);
-
-  const later = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms));
-
-  /** 말풍선 여러 개를 '입력 중…'과 함께 순서대로 보낸다 */
-  const playReply = (lines: string[], after?: () => void) => {
-    // 1) 잠시 뒤 읽음(1 사라짐)
-    later(1200, () =>
-      update((s) => ({ messages: s.messages.map((m) => (m.from === "me" ? { ...m, read: true } : m)) })),
-    );
-    // 2) 입력 중 → 말풍선 → 입력 중 → 말풍선 …
-    let at = 1800;
-    lines.forEach((line, i) => {
-      const typingMs = 700 + line.length * 70;
-      later(at, () => setTyping(true));
-      at += typingMs;
-      later(at, () => {
-        setTyping(false);
-        add({ from: "partner", kind: "text", text: line, read: roomOpen });
-        if (i === lines.length - 1) after?.();
-      });
-      at += 500 + Math.random() * 900;
-    });
-  };
 
   const send = () => {
     const t = text.trim();
@@ -154,6 +308,8 @@ export function ChatRoom() {
     timers.current.forEach(clearTimeout);
     timers.current = [];
     setTyping(false);
+    const count = state.userMsgCount + 1;
+    update({ userMsgCount: count });
 
     if (state.relationship === "breakup") {
       if (state.breakupStep === 1 || state.breakupStep === 2) {
@@ -170,13 +326,30 @@ export function ChatRoom() {
           update((s) => ({ pleadCount: s.pleadCount + 1 })),
         );
       } else {
-        playReply(["…알겠어", "그동안 고마웠어. 잘 지내"], () => endRelationship());
+        playReply(["…알겠어", "네 마음 받아들일게. 그동안 고마웠어"], () => endRelationship());
       }
+      return;
+    }
+
+    // 애칭: 물어본 뒤 내 다음 답을 애칭으로 쓴다
+    if (state.nickAsked && !state.nickname) {
+      const nick = parseNickname(t) || "자기";
+      playReply(nickReplyLines(speech, nick), () =>
+        update((s) => ({
+          nickname: nick,
+          memories: [{ id: uid(), text: `애칭: '${nick}'${withRago(nick).slice(nick.length)} 불러 주길 원함`, tag: "애칭" }, ...s.memories],
+        })),
+      );
       return;
     }
 
     const lines = REPLY_SCRIPTS[scriptIdx.current % REPLY_SCRIPTS.length];
     scriptIdx.current += 1;
+    // 애칭: 시안에서는 내가 3번 말한 뒤 상대가 먼저 물어본다
+    if (!state.nickname && !state.nickAsked && count >= NICK_ASK_AFTER) {
+      playReply([...lines.slice(0, 2), ...nickAskLines(speech, userName)], () => update({ nickAsked: true }));
+      return;
+    }
     playReply(lines);
   };
 
@@ -201,6 +374,7 @@ export function ChatRoom() {
   };
 
   const answerReunion = (yes: boolean) => {
+    update({ breakupStep: 9 });
     if (yes) {
       add({ from: "me", kind: "text", text: "응… 나도 보고 싶었어", read: false });
       playReply(["진짜?", "다행이다… 이번엔 더 잘할게"], () =>
@@ -214,25 +388,24 @@ export function ChatRoom() {
       add({ from: "me", kind: "text", text: "미안, 그건 어려울 것 같아", read: false });
       playReply(["응 알겠어", "연락 받아줘서 고마웠어"], () => update({ breakupStep: 4 }));
     }
-    update({ breakupStep: 9 });
   };
 
   const msgs = state.messages;
   const isBreakup = state.relationship === "breakup";
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-chat-bg">
-      <header className="pt-safe z-10 bg-chat-bg/95 backdrop-blur">
+    <div className="bg-sea-chat mx-auto flex h-dvh w-full max-w-[430px] flex-col">
+      <header className="pt-safe z-10 bg-[#c6ecfd]/90 backdrop-blur">
         <div className="flex h-12 items-center px-2">
           <button aria-label="뒤로" onClick={() => go("chatList")} className="flex h-10 w-10 items-center justify-center">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          <div className="flex-1 text-center">
-            <p className="text-[16px] font-semibold">{name}</p>
-            {typing && <p className="text-[11px] text-ink-soft">입력 중…</p>}
-          </div>
+          <button onClick={() => setProfile(true)} className="flex-1 text-center">
+            <p className="font-display text-[18px]">{name}</p>
+            {typing && <p className="-mt-0.5 text-[11px] text-ink-soft">입력 중…</p>}
+          </button>
           <button aria-label="설정" onClick={() => go("settings")} className="flex h-10 w-10 items-center justify-center">
             <svg width="22" height="22" viewBox="0 0 24 24">
               <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -242,7 +415,7 @@ export function ChatRoom() {
       </header>
 
       {isBreakup && (
-        <div className="mx-3 mt-1 rounded-2xl bg-white/80 p-3 text-[13px] text-ink-soft">
+        <div className="mx-3 mt-1 rounded-2xl border-2 border-white bg-white/85 p-3 text-[13px] text-ink-soft">
           이별한 상태예요. 대화와 기억은 7일 뒤 삭제돼요.
           {state.breakupStep === 0 && (
             <button onClick={simulateCheckIn} className="mt-2 block w-full rounded-xl bg-rose-soft py-2 font-semibold text-rose-deep">
@@ -257,14 +430,14 @@ export function ChatRoom() {
           if (m.kind === "date") {
             return (
               <div key={m.id} className="my-4 flex justify-center">
-                <span className="rounded-full bg-black/10 px-3 py-1 text-[12px] text-ink/70">{fullDate(m.time)}</span>
+                <span className="rounded-full bg-[#0a77a6]/15 px-3 py-1 text-[12px] text-ink/70">{fullDate(m.time)}</span>
               </div>
             );
           }
           if (m.from === "system") {
             return (
-              <div key={m.id} className="my-3 flex justify-center">
-                <span className="rounded-full bg-white/70 px-3 py-1 text-[12px] text-ink-soft">{m.text}</span>
+              <div key={m.id} className="animate-fade-up my-3 flex justify-center">
+                <span className="rounded-full bg-white/75 px-3 py-1 text-[12px] text-ink-soft">{m.text}</span>
               </div>
             );
           }
@@ -274,10 +447,14 @@ export function ChatRoom() {
           const lastOfGroup = !next || next.from !== m.from || hm(next.time) !== hm(m.time);
           const mine = m.from === "me";
           return (
-            <div key={m.id} className={cx("flex gap-2", mine ? "justify-end" : "justify-start", firstOfGroup ? "mt-3" : "mt-1")}>
+            <div key={m.id} className={cx("animate-fade-up flex gap-2", mine ? "justify-end" : "justify-start", firstOfGroup ? "mt-3" : "mt-1")}>
               {!mine && (
                 <div className="w-10 shrink-0">
-                  {firstOfGroup && <Portrait c={partner} size={40} rounded="rounded-[15px]" />}
+                  {firstOfGroup && (
+                    <button aria-label={`${name} 프로필 보기`} onClick={() => setProfile(true)}>
+                      <Portrait c={partner} size={40} rounded="rounded-[15px]" />
+                    </button>
+                  )}
                 </div>
               )}
               <div className={cx("flex max-w-[72%] flex-col", mine && "items-end")}>
@@ -294,7 +471,7 @@ export function ChatRoom() {
                   ) : (
                     <div
                       className={cx(
-                        "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[15px] leading-snug",
+                        "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[15px] leading-snug shadow-[0_1px_0_rgba(10,119,166,0.12)]",
                         mine ? "bg-bubble-me" : "bg-white",
                         firstOfGroup && (mine ? "rounded-tr-md" : "rounded-tl-md"),
                       )}
@@ -303,7 +480,7 @@ export function ChatRoom() {
                     </div>
                   )}
                   <div className={cx("flex shrink-0 flex-col pb-0.5 text-[10px] leading-tight", mine ? "items-end" : "items-start")}>
-                    {mine && !m.read && <span className="font-bold text-rose-brand">1</span>}
+                    {mine && !m.read && <span className="font-bold text-coral">1</span>}
                     {lastOfGroup && <span className="text-ink/50">{hm(m.time)}</span>}
                   </div>
                 </div>
@@ -328,7 +505,7 @@ export function ChatRoom() {
             <button onClick={() => answerReunion(false)} className="rounded-full bg-white px-4 py-2 text-[14px]">
               미안, 어려울 것 같아
             </button>
-            <button onClick={() => answerReunion(true)} className="rounded-full bg-rose-brand px-4 py-2 text-[14px] font-semibold text-white">
+            <button onClick={() => answerReunion(true)} className="btn-sea rounded-full px-4 py-2 text-[14px] font-semibold text-white">
               다시 만나자
             </button>
           </div>
@@ -336,7 +513,7 @@ export function ChatRoom() {
         <div ref={bottomRef} />
       </div>
 
-      <div className="pb-safe flex items-end gap-2 bg-white px-3 pt-2">
+      <div className="pb-safe flex items-end gap-2 bg-white/95 px-3 pt-2">
         <button aria-label="사진 보내기 (준비 중)" className="mb-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-soft">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
             <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -353,13 +530,13 @@ export function ChatRoom() {
             }
           }}
           placeholder={isBreakup && state.breakupStep === 0 ? "이별한 상태예요" : "메시지 입력"}
-          className="max-h-28 min-h-[40px] flex-1 resize-none rounded-[20px] bg-[#f4f1f6] px-4 py-2.5 text-[16px] leading-tight outline-none"
+          className="max-h-28 min-h-[40px] flex-1 resize-none rounded-[20px] bg-[#eef8fc] px-4 py-2.5 text-[16px] leading-tight outline-none"
         />
         <button
           aria-label="보내기"
           onClick={send}
           disabled={!text.trim()}
-          className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-brand text-white transition disabled:bg-line disabled:text-ink-soft"
+          className="btn-sea mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition disabled:bg-none disabled:bg-line disabled:text-ink-soft disabled:shadow-none"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
             <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -375,6 +552,7 @@ export function ChatRoom() {
           <p className="mt-3 text-[14px] text-white/80">{photo} · 사진 자리 (2단계에서 AI 이미지)</p>
         </div>
       )}
+      {profile && <ProfileView onClose={() => setProfile(false)} />}
     </div>
   );
 }

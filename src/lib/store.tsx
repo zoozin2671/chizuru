@@ -11,7 +11,12 @@ import {
 import type { AppState, Screen } from "./types";
 import { MOCK_MEMORIES } from "./mock";
 
-const STORAGE_KEY = "chizuru-prototype-v1";
+const STORAGE_KEY = "chizuru-prototype-v2";
+
+/** 신규 사용자 시작 크레딧 (시안용 임시값) */
+export const START_CREDITS = 40;
+export const REGEN_COST = 20;
+export const EARN_REWARD = 5;
 
 function newDeviceId() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -36,6 +41,12 @@ export const initialState = (): AppState => ({
   relationship: "dating",
   breakupStep: 0,
   pleadCount: 0,
+  userName: "",
+  nickname: "",
+  nickAsked: false,
+  userMsgCount: 0,
+  greeted: false,
+  credits: START_CREDITS,
   memories: MOCK_MEMORIES,
 });
 

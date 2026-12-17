@@ -1,5 +1,5 @@
 // 1단계 시안용 가짜 데이터. 2단계에서 AniList 검색과 AI 생성으로 바뀐다.
-import type { AnimeCharacter, Candidate, ChatMessage, PartnerGender } from "./types";
+import type { AnimeCharacter, Candidate, PartnerGender } from "./types";
 
 /** 애니 캐릭터 검색 결과 예시 (실제 작품·캐릭터가 아닌 가상 데이터) */
 export const MOCK_ANIME: AnimeCharacter[] = [
@@ -30,30 +30,28 @@ export function searchAnime(query: string): AnimeCharacter[] {
   return hits.length > 0 ? hits : MOCK_ANIME.slice(0, 6);
 }
 
-/** 외형 세부 옵션. 첫 값은 항상 "상관없음" */
+/** 외형 세부 옵션. 그림체는 2D 애니풍으로 고정. 모든 항목 여러 개 선택 가능, "상관없음" 포함 */
 export const NO_PREF = "상관없음";
 
 export interface OptionCategory {
   key: string;
   label: string;
   options: string[];
-  multi?: boolean;
 }
 
 export const APPEARANCE_CATEGORIES: OptionCategory[] = [
-  { key: "style", label: "그림체", options: ["애니풍", "반실사", "실사풍"] },
   { key: "face", label: "얼굴형", options: ["계란형", "둥근형", "갸름한 V라인", "각진형"] },
-  { key: "eyes", label: "눈", options: ["큰 눈", "고양이상", "강아지상", "쌍꺼풀 있음", "무쌍"], multi: true },
+  { key: "eyes", label: "눈", options: ["큰 눈", "고양이상", "강아지상", "쌍꺼풀 있음", "무쌍"] },
   { key: "eyeColor", label: "눈동자 색", options: ["검정", "갈색", "파랑", "초록", "보라", "빨강"] },
   { key: "skin", label: "피부톤", options: ["밝은 편", "중간", "태닝"] },
   { key: "height", label: "키", options: ["작은 편", "보통", "큰 편"] },
   { key: "body", label: "체형", options: ["마른", "보통", "탄탄한"] },
   { key: "hairLength", label: "머리 길이", options: ["숏", "단발", "중단발", "장발"] },
-  { key: "hairStyle", label: "머리 스타일", options: ["생머리", "웨이브", "묶음", "앞머리 있음", "앞머리 없음"], multi: true },
+  { key: "hairStyle", label: "머리 스타일", options: ["생머리", "웨이브", "묶음", "앞머리 있음", "앞머리 없음"] },
   { key: "hairColor", label: "머리 색", options: ["흑발", "갈색", "금발", "은발", "핑크", "기타 색"] },
-  { key: "fashion", label: "패션", options: ["캐주얼", "스트릿", "단정", "러블리", "시크"], multi: true },
+  { key: "fashion", label: "패션", options: ["캐주얼", "스트릿", "단정", "러블리", "시크"] },
   { key: "mood", label: "분위기", options: ["청순", "발랄", "성숙", "도도"] },
-  { key: "features", label: "특징", options: ["안경", "점", "보조개", "피어싱", "귀걸이"], multi: true },
+  { key: "features", label: "특징", options: ["안경", "점", "보조개", "피어싱", "귀걸이"] },
   { key: "ageLook", label: "나이대 (모두 성인)", options: ["동안인 성인", "20대", "30대 이상"] },
 ];
 
@@ -68,7 +66,7 @@ const HAIR_BY_LABEL: Record<string, string> = {
 
 const FEMALE_NAMES = ["서윤", "하린", "지아", "유나", "채원", "소율", "다인", "예린"];
 const MALE_NAMES = ["도윤", "시우", "이준", "태오", "윤호", "건우", "재민", "하람"];
-const JOBS = ["UX 디자이너", "카페 사장", "대학원생(심리학)", "출판사 편집자", "간호사", "게임 기획자", "필라테스 강사", "회사원(마케팅)"];
+export const JOBS = ["UX 디자이너", "카페 사장", "대학원생(심리학)", "출판사 편집자", "간호사", "게임 기획자", "필라테스 강사", "회사원(마케팅)", "해양생물학 대학원생", "서핑 강사", "제빵사", "사진작가", "웹툰 작가", "수의사", "바리스타", "작곡가"];
 const VIBES = [
   { mood: "청순", tags: ["흑발 장발", "강아지상", "단정한 니트"], bg: ["#ffe1ea", "#fff3e6"] as [string, string] },
   { mood: "시크", tags: ["단발", "고양이상", "블랙 코트"], bg: ["#e6e1f7", "#f7e9f0"] as [string, string] },
@@ -119,7 +117,7 @@ export const SLIDERS: SliderDef[] = [
   { group: "말투", key: "laugh", label: "ㅋㅋ·ㅎㅎ 빈도", left: "가끔", right: "자주" },
   { group: "말투", key: "spelling", label: "맞춤법", left: "편하게", right: "정확하게" },
   { group: "연락 스타일", key: "replySpeed", label: "답장 속도", left: "칼답", right: "느긋" },
-  { group: "연락 스타일", key: "firstText", label: "선톡 빈도 (하루)", left: "0회", right: "5회" },
+  { group: "연락 스타일", key: "firstText", label: "선톡 빈도", left: "적음", right: "많음" },
   { group: "연락 스타일", key: "clingy", label: "연락 집착도", left: "쿨", right: "연락 자주 원함" },
   { group: "감정 표현", key: "affection", label: "애정 표현", left: "은근히", right: "듬뿍" },
   { group: "감정 표현", key: "jealousy", label: "질투", left: "거의 없음", right: "많이" },
@@ -131,26 +129,6 @@ export const SLIDERS: SliderDef[] = [
 
 export const HOBBIES = ["게임", "카페 투어", "운동", "음악", "애니", "요리", "여행", "영화", "독서", "사진", "산책", "맛집"];
 export const LIFESTYLES = ["아침형", "보통", "야행성"];
-export const CITIES = ["해온시 (바닷가 도시)", "서린시 (대학가)", "라온시 (도심)", "직접 입력"];
-
-/** 첫 대화 예시 */
-export function seedMessages(partnerName: string, nickname: string): ChatMessage[] {
-  const now = Date.now();
-  const t = (min: number) => now - min * 60_000;
-  const who = nickname || "자기";
-  return [
-    { id: "d0", from: "system", kind: "date", text: "", time: t(60 * 20) },
-    { id: "m1", from: "partner", kind: "text", text: "안녕! 나 " + partnerName + "야 ㅎㅎ", time: t(60 * 20), read: true },
-    { id: "m2", from: "partner", kind: "text", text: "막상 처음 연락하려니까 좀 떨린다", time: t(60 * 20 - 0.2), read: true },
-    { id: "m3", from: "me", kind: "text", text: "ㅋㅋ 나도 떨려", time: t(60 * 19), read: true },
-    { id: "m4", from: "partner", kind: "text", text: "다행이다 나만 그런 거 아니라서 ㅋㅋㅋ", time: t(60 * 19 - 0.5), read: true },
-    { id: "d1", from: "system", kind: "date", text: "", time: t(40) },
-    { id: "m5", from: "partner", kind: "text", text: "좋은 아침~", time: t(40), read: true },
-    { id: "m6", from: "partner", kind: "text", text: "나 오늘 또 늦잠 자서 지금 발등에 불 떨어짐 ㅋㅋ", time: t(39.8), read: true },
-    { id: "m7", from: "partner", kind: "photo", text: "출근길에 산 커피", time: t(25), read: true },
-    { id: "m8", from: "partner", kind: "text", text: `${who} 오늘 점심 뭐 먹어?`, time: t(24), read: false },
-  ];
-}
 
 /** 사용자가 말을 걸면 돌아오는 답장 예시 (나눠 보내기 시연용) */
 export const REPLY_SCRIPTS: string[][] = [
@@ -176,3 +154,53 @@ export const MOCK_MEMORIES = [
   { id: "k4", text: "주말엔 주로 게임을 함", tag: "취미" },
   { id: "k5", text: "힘들 땐 조언보다 공감을 원함", tag: "성격" },
 ];
+
+/** 받침에 따라 조사 고르기: 서윤 → 서윤과, 하린 → 하린과, 지아 → 지아와 */
+export function josa(word: string, withBatchim: string, without: string) {
+  const last = word.charCodeAt(word.length - 1);
+  const has = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 !== 0;
+  return `${word}${has ? withBatchim : without}`;
+}
+
+/** 받침이 있으면 "이" 붙이기: 주진 → 주진이라고, 자기 → 자기라고 */
+export function withRago(word: string) {
+  const last = word.charCodeAt(word.length - 1);
+  const hasBatchim = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 !== 0;
+  return `${word}${hasBatchim ? "이라고" : "라고"}`;
+}
+
+/** 첫 선톡: 톡방이 열리면 상대가 먼저 인사한다 */
+export function greetingLines(speech: "반말" | "존댓말", userName: string): string[] {
+  const who = `${userName}님`;
+  return speech === "존댓말"
+    ? ["안녕하세요!", `${who} 맞으시죠? ㅎㅎ`, "연락 기다리고 있었어요. 오늘 하루는 어땠어요?"]
+    : ["안녕!", `${who} 맞지? ㅎㅎ`, "연락 기다리고 있었어. 오늘 하루는 어땠어?"];
+}
+
+/** 애칭 묻기: 시안에서는 내가 메시지를 3번 보낸 뒤 상대가 먼저 물어본다 */
+export const NICK_ASK_AFTER = 3;
+export function nickAskLines(speech: "반말" | "존댓말", userName: string): string[] {
+  return speech === "존댓말"
+    ? ["아 근데요", `계속 '${userName}님'이라고 부르니까 좀 어색한 것 같아요 ㅎㅎ`, "혹시 제가 뭐라고 불러 드리면 좋을까요?"]
+    : ["아 근데", `우리 계속 '${userName}님'이라고 부르는 거 좀 어색하지 않아? ㅎㅎ`, "뭐라고 불러줬으면 좋겠어?"];
+}
+export function parseNickname(text: string) {
+  return text
+    .replace(/[~!.?ㅎㅋ\s]+$/g, "")
+    .replace(/(이라고|라고)?\s*(불러\s*줘|불러\s*주세요|불러\s*줄래|불러)$/, "")
+    .replace(/(이라고|라고)$/, "")
+    .replace(/^['"‘“]|['"’”]$/g, "")
+    .trim()
+    .slice(0, 8);
+}
+export function nickReplyLines(speech: "반말" | "존댓말", nick: string): string[] {
+  return speech === "존댓말"
+    ? [`좋아요 ㅎㅎ 이제부터 ${withRago(nick)} 부를게요!`, "왠지 더 가까워진 느낌이에요"]
+    : [`좋아 ㅎㅎ 이제부터 ${withRago(nick)} 부를게!`, `${nick}~ 벌써 입에 붙는다`];
+}
+
+/** 카카오톡식 프로필의 상태 메시지 예시 */
+export const STATUS_MESSAGES = ["오늘 바다 색 진짜 예쁘다", "파도 소리 들으면서 산책 중", "선크림 꼭 바르기 ☀️", "주말엔 바다 보러 갈래"];
+
+/** 크레딧 모으기(시안): 화면에 보이는 글자를 그대로 입력하면 보상 */
+export const EARN_PHRASE = "이진성짱";

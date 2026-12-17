@@ -36,14 +36,14 @@ export function TabBar({ active }: { active: "chat" | "settings" }) {
     },
   ];
   return (
-    <nav className="pb-safe sticky bottom-0 z-20 mt-auto flex border-t border-line bg-white/95 backdrop-blur">
+    <nav className="pb-safe sticky bottom-0 z-20 mt-auto flex rounded-t-3xl border-t-2 border-white bg-[#fffaf0]/95 shadow-[0_-4px_16px_-8px_rgba(10,119,166,0.35)] backdrop-blur">
       {tabs.map((t) => (
         <button
           key={t.key}
           onClick={() => go(t.screen)}
           className={cx(
             "relative flex flex-1 flex-col items-center gap-0.5 pt-2 text-[11px]",
-            active === t.key ? "text-ink" : "text-ink-soft/60",
+            active === t.key ? "text-rose-brand" : "text-ink-soft/60",
           )}
         >
           <svg width="26" height="26" viewBox="0 0 24 24">
@@ -51,7 +51,7 @@ export function TabBar({ active }: { active: "chat" | "settings" }) {
           </svg>
           {t.label}
           {t.key === "chat" && unread > 0 && (
-            <span className="absolute left-1/2 top-1 ml-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-brand px-1 text-[10px] font-bold text-white">
+            <span className="absolute left-1/2 top-1 ml-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-coral px-1 text-[10px] font-bold text-white">
               {unread}
             </span>
           )}

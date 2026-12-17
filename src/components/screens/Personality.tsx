@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CITIES, HOBBIES, LIFESTYLES, MAIN_TRAITS, SLIDERS } from "@/lib/mock";
+import { HOBBIES, JOBS, LIFESTYLES, MAIN_TRAITS, SLIDERS } from "@/lib/mock";
 import { useStore } from "@/lib/store";
 import type { Personality as P } from "@/lib/types";
 import { Portrait } from "../Avatar";
@@ -24,10 +24,8 @@ export function Personality() {
         subTrait: "",
         sliders: Object.fromEntries(SLIDERS.map((s) => [s.key, 50])),
         speech: "반말",
-        nickname: "",
-        job: partner?.job ?? "",
+        job: partner?.job ?? JOBS[0],
         lifestyle: "보통",
-        city: CITIES[0],
         hobbies: [],
         name: partner?.name ?? "",
         age: partner?.age ?? 25,
@@ -35,15 +33,17 @@ export function Personality() {
       },
   );
   const set = (patch: Partial<P>) => setP((cur) => ({ ...cur, ...patch }));
+  const [userName, setUserName] = useState(state.userName);
   const pages = ["성격과 말투", "연락과 감정", "생활과 프로필"];
 
   const next = () => {
     if (page < 2) {
+      if (page === 0) update({ userName: userName.trim() });
       setPage(page + 1);
       window.scrollTo(0, 0);
       return;
     }
-    update({ personality: p });
+    update({ personality: p, userName: userName.trim() });
     go("notice");
   };
 
@@ -56,9 +56,9 @@ export function Personality() {
         onBack={() => (page === 0 ? go("candidates") : setPage(page - 1))}
         step={{ now: 5, total: 5 }}
       />
-      <div className="flex-1 px-5 pt-2 pb-6">
+      <div className="relative flex-1 px-5 pt-2 pb-6">
         {partner && page === 0 && (
-          <div className="mb-6 flex items-center gap-3 rounded-2xl bg-white p-3">
+          <div className="mb-6 flex items-center gap-3 rounded-2xl border-2 border-white bg-white/85 p-3 shadow-[0_3px_0_#e8cf98]">
             <Portrait c={partner} size={52} />
             <div>
               <p className="text-[15px] font-semibold">{p.name || partner.name}의 성격을 정해요</p>
@@ -87,11 +87,11 @@ export function Personality() {
                         else if (!p.mainTrait) set({ mainTrait: t });
                         else set({ subTrait: t });
                       }}
+                      style={{ borderRadius: ["58% 42% 55% 45% / 55% 60% 40% 45%", "45% 55% 40% 60% / 60% 45% 55% 40%", "62% 38% 50% 50% / 48% 52% 48% 52%"][t.length % 3] }}
                       className={cx(
-                        "relative h-10 rounded-full border px-4 text-[14px] transition active:scale-95",
-                        isMain && "border-rose-brand bg-rose-brand text-white",
-                        isSub && "border-rose-brand bg-rose-soft text-rose-deep",
-                        !isMain && !isSub && "border-line bg-white",
+                        "pebble relative min-h-10 px-4 py-2 text-[14px] font-medium transition active:scale-95",
+                        isMain && "pebble-on",
+                        isSub && "pebble-sand-on",
                       )}
                     >
                       {t}
@@ -119,12 +119,16 @@ export function Personality() {
                   </Chip>
                 ))}
               </div>
+              <label className="mt-4 block text-[14px] font-medium">상대가 나를 부를 이름</label>
               <input
-                value={p.nickname}
-                onChange={(e) => set({ nickname: e.target.value })}
-                placeholder="나를 부르는 애칭 (예: 자기, 애기) · 비워도 돼요"
-                className="mt-3 h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[16px] outline-none focus:border-rose-brand"
+                value={userName}
+                onChange={(e) => setUserName(e.target.value)}
+                placeholder="예: 주진"
+                className="mt-1.5 h-11 w-full rounded-xl border-2 border-white bg-white/95 px-3.5 text-[16px] shadow-[0_2px_0_#e8cf98] outline-none focus:border-rose-brand"
               />
+              <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">
+                처음에는 &quot;{userName.trim() || "OO"}님&quot;이라고 불러요. 애칭은 미리 정하지 않고, 대화하면서 친해지면 상대가 먼저 물어봐요.
+              </p>
               <div className="mt-4 flex flex-col gap-4">
                 {SLIDERS.filter((s) => s.group === "말투").map((s) => (
                   <Slider key={s.key} def={s} value={p.sliders[s.key] ?? 50} onChange={(v) => set({ sliders: { ...p.sliders, [s.key]: v } })} />
@@ -139,7 +143,7 @@ export function Personality() {
             {["연락 스타일", "감정 표현", "대화 성향"].map((g) => (
               <section key={g}>
                 <SectionTitle>{g}</SectionTitle>
-                <div className="flex flex-col gap-4 rounded-2xl bg-white p-4">
+                <div className="flex flex-col gap-4 rounded-2xl border-2 border-white bg-white/80 p-4 shadow-[0_3px_0_#e8cf98]">
                   {SLIDERS.filter((s) => s.group === g).map((s) => (
                     <Slider key={s.key} def={s} value={p.sliders[s.key] ?? 50} onChange={(v) => set({ sliders: { ...p.sliders, [s.key]: v } })} />
                   ))}
@@ -158,7 +162,7 @@ export function Personality() {
                   value={p.name}
                   onChange={(e) => set({ name: e.target.value })}
                   placeholder="이름"
-                  className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-white px-3.5 text-[16px] outline-none focus:border-rose-brand"
+                  className="h-11 min-w-0 flex-1 rounded-xl border-2 border-white bg-white/95 px-3.5 shadow-[0_2px_0_#e8cf98] text-[16px] outline-none focus:border-rose-brand"
                 />
                 <button
                   onClick={() => {
@@ -166,13 +170,13 @@ export function Personality() {
                     const i = (list.indexOf(p.name) + 1) % list.length;
                     set({ name: list[i] });
                   }}
-                  className="h-11 shrink-0 rounded-xl bg-rose-soft px-3 text-[13px] font-medium text-rose-deep"
+                  className="pebble h-11 shrink-0 rounded-[52%_48%_55%_45%/50%_55%_45%_50%] px-3.5 text-[13px] font-semibold text-rose-deep active:scale-95"
                 >
                   추천받기
                 </button>
               </div>
               <div className="mt-2 flex gap-2">
-                <label className="flex h-11 flex-1 items-center gap-2 rounded-xl border border-line bg-white px-3.5 text-[15px]">
+                <label className="flex h-11 flex-1 items-center gap-2 rounded-xl border-2 border-white bg-white/95 px-3.5 shadow-[0_2px_0_#e8cf98] text-[15px]">
                   <span className="text-ink-soft">나이</span>
                   <select
                     value={p.age}
@@ -186,7 +190,7 @@ export function Personality() {
                     ))}
                   </select>
                 </label>
-                <label className="flex h-11 flex-1 items-center gap-2 rounded-xl border border-line bg-white px-3.5 text-[15px]">
+                <label className="flex h-11 flex-1 items-center gap-2 rounded-xl border-2 border-white bg-white/95 px-3.5 shadow-[0_2px_0_#e8cf98] text-[15px]">
                   <span className="shrink-0 text-ink-soft">생일</span>
                   <input
                     type="date"
@@ -200,13 +204,21 @@ export function Personality() {
             </section>
 
             <section>
-              <SectionTitle>직업 · 전공</SectionTitle>
-              <input
-                value={p.job}
-                onChange={(e) => set({ job: e.target.value })}
-                placeholder="예: 출판사 편집자, 대학원생(심리학)"
-                className="h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[16px] outline-none focus:border-rose-brand"
-              />
+              <SectionTitle sub="미리 정해 뒀어요. 바꾸고 싶으면 변경을 누르세요">직업 · 전공</SectionTitle>
+              <div className="flex gap-2">
+                <div className="flex h-11 min-w-0 flex-1 items-center rounded-xl border-2 border-white bg-white/95 px-3.5 text-[16px] shadow-[0_2px_0_#e8cf98]">
+                  <span className="truncate">{p.job}</span>
+                </div>
+                <button
+                  onClick={() => {
+                    const others = JOBS.filter((j) => j !== p.job);
+                    set({ job: others[Math.floor(Math.random() * others.length)] });
+                  }}
+                  className="pebble h-11 shrink-0 rounded-[48%_52%_45%_55%/55%_45%_55%_45%] px-4 text-[13px] font-semibold text-rose-deep active:scale-95"
+                >
+                  🎲 변경
+                </button>
+              </div>
             </section>
 
             <section>
@@ -220,16 +232,6 @@ export function Personality() {
               </div>
             </section>
 
-            <section>
-              <SectionTitle sub="실제 지명 대신 가상의 도시를 써요">사는 곳</SectionTitle>
-              <div className="flex flex-wrap gap-2">
-                {CITIES.map((c) => (
-                  <Chip key={c} active={p.city === c} onClick={() => set({ city: c })}>
-                    {c}
-                  </Chip>
-                ))}
-              </div>
-            </section>
 
             <section>
               <SectionTitle sub="여러 개 고를 수 있어요">취미 · 관심사</SectionTitle>
@@ -251,7 +253,7 @@ export function Personality() {
         )}
       </div>
       <BottomBar>
-        <PrimaryButton onClick={next} disabled={page === 2 && !canFinish}>
+        <PrimaryButton onClick={next} disabled={(page === 0 && !userName.trim()) || (page === 2 && !canFinish)}>
           {page < 2 ? "다음" : "완성하기"}
         </PrimaryButton>
       </BottomBar>
@@ -278,7 +280,7 @@ function Slider({
         step={25}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full"
+        className="range-sea w-full"
         aria-label={def.label}
       />
       <div className="flex justify-between text-[11px] text-ink-soft">

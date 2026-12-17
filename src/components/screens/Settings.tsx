@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { Portrait } from "../Avatar";
 import { TabBar } from "../TabBar";
-import { cx, MockBadge, Page, PrimaryButton, TopBar } from "../ui";
+import { EarnCredits } from "../Credits";
+import { CreditBadge, CreditIcon, cx, MockBadge, Page, PrimaryButton, TopBar } from "../ui";
 import { Sheet } from "./Intro";
 
 function Row({
@@ -23,7 +24,7 @@ function Row({
   return (
     <button onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-black/5">
       <div className="flex-1">
-        <p className={cx("text-[15px]", danger && "text-[#f04452]")}>{label}</p>
+        <p className={cx("text-[15px]", danger && "text-coral")}>{label}</p>
         {sub && <p className="mt-0.5 text-[12px] text-ink-soft">{sub}</p>}
       </div>
       {right ?? <span className="text-ink-soft/50">›</span>}
@@ -34,8 +35,8 @@ function Row({
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mb-5">
-      <p className="mb-1.5 px-5 text-[12px] font-medium text-ink-soft">{title}</p>
-      <div className="mx-4 divide-y divide-line overflow-hidden rounded-2xl bg-white">{children}</div>
+      <p className="font-display mb-1.5 px-5 text-[14px] text-ink-soft">{title}</p>
+      <div className="mx-4 divide-y divide-line overflow-hidden rounded-2xl border-2 border-white bg-white/90 shadow-[0_3px_0_#e8cf98]">{children}</div>
     </section>
   );
 }
@@ -43,7 +44,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 /** 11) 설정 */
 export function Settings() {
   const { state, update, go, reset } = useStore();
-  const [confirm, setConfirm] = useState<null | "end" | "reset" | "new">(null);
+  const [confirm, setConfirm] = useState<null | "end" | "reset" | "new" | "earn">(null);
   const [notify, setNotify] = useState(state.notifyAsked);
   const partner = state.partner;
   const p = state.personality;
@@ -53,15 +54,15 @@ export function Settings() {
 
   return (
     <Page>
-      <header className="pt-safe sticky top-0 z-10 bg-cream">
+      <header className="pt-safe sticky top-0 z-10">
         <div className="flex h-14 items-center px-5">
-          <h1 className="text-[22px] font-bold">설정</h1>
+          <h1 className="text-[26px]">설정</h1>
         </div>
       </header>
 
-      <div className="flex-1 pb-6">
+      <div className="relative flex-1 pb-6">
         {partner && (
-          <div className="mx-4 mb-6 flex items-center gap-4 rounded-3xl bg-white p-4">
+          <div className="mx-4 mb-6 flex items-center gap-4 rounded-3xl border-2 border-white bg-white/90 p-4 shadow-[0_3px_0_#e8cf98]">
             <Portrait c={partner} size={64} rounded="rounded-[24px]" />
             <div className="flex-1">
               <p className="text-[18px] font-bold">
@@ -78,6 +79,18 @@ export function Settings() {
           </div>
         )}
 
+        <Group title="크레딧">
+          <div className="flex items-center gap-3 px-4 py-4">
+            <CreditIcon size={40} />
+            <div className="flex-1">
+              <p className="text-[13px] text-ink-soft">보유 크레딧</p>
+              <p className="font-display text-[26px] leading-tight text-[#9a6b00]">{state.credits}</p>
+            </div>
+            <CreditBadge credits={state.credits} />
+          </div>
+          <Row label="크레딧 모으기" sub="화면에 표시된 글자를 입력하면 5크레딧" onClick={() => setConfirm("earn")} />
+        </Group>
+
         <Group title="알림">
           <Row
             label="문자 알림 받기"
@@ -87,7 +100,7 @@ export function Settings() {
               update({ notifyAsked: true });
             }}
             right={
-              <span className={cx("relative h-7 w-12 rounded-full transition", notify ? "bg-rose-brand" : "bg-line")}>
+              <span className={cx("relative h-7 w-12 rounded-full transition", notify ? "bg-seaglass" : "bg-line")}>
                 <span className={cx("absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all", notify ? "left-[22px]" : "left-0.5")} />
               </span>
             }
@@ -111,6 +124,15 @@ export function Settings() {
         </Group>
       </div>
       <TabBar active="settings" />
+
+      {confirm === "earn" && (
+        <Sheet title="크레딧 모으기" onClose={() => setConfirm(null)}>
+          <EarnCredits />
+          <PrimaryButton variant="ghost" className="mb-1" onClick={() => setConfirm(null)}>
+            닫기
+          </PrimaryButton>
+        </Sheet>
+      )}
 
       {confirm === "end" && (
         <Sheet title="정말 관계를 끝낼까요?" onClose={() => setConfirm(null)}>
@@ -156,6 +178,10 @@ export function Settings() {
                 personality: null,
                 noticeAccepted: false,
                 messages: [],
+                greeted: false,
+                nickname: "",
+                nickAsked: false,
+                userMsgCount: 0,
                 relationship: "dating",
                 breakupStep: 0,
                 pleadCount: 0,
@@ -202,14 +228,14 @@ export function Memories() {
   return (
     <Page>
       <TopBar title="치즈루가 기억하는 나" onBack={() => go("settings")} />
-      <div className="flex-1 px-4 pt-2">
+      <div className="relative flex-1 px-4 pt-2">
         <p className="mb-4 px-1 text-[13px] leading-relaxed text-ink-soft">
           대화에서 기억한 내용이에요. 잘못 기억했거나 지우고 싶은 건 고치거나 삭제할 수 있어요.{" "}
           <MockBadge>예시</MockBadge>
         </p>
         <ul className="flex flex-col gap-2">
           {state.memories.map((m) => (
-            <li key={m.id} className="rounded-2xl bg-white p-3.5">
+            <li key={m.id} className="rounded-2xl border-2 border-white bg-white/90 p-3.5 shadow-[0_3px_0_#e8cf98]">
               <div className="flex items-start gap-2">
                 <span className="mt-0.5 shrink-0 rounded-md bg-rose-soft px-1.5 py-0.5 text-[11px] text-rose-deep">{m.tag}</span>
                 {editing === m.id ? (
@@ -246,7 +272,7 @@ export function Memories() {
                   </button>
                 )}
                 <button
-                  className="text-[#f04452]"
+                  className="text-coral"
                   onClick={() => update((s) => ({ memories: s.memories.filter((x) => x.id !== m.id) }))}
                 >
                   삭제

@@ -8,6 +8,7 @@ export type Screen =
   | "candidates"
   | "personality"
   | "notice"
+  | "chatIntro"
   | "chatList"
   | "chatRoom"
   | "settings"
@@ -42,10 +43,8 @@ export interface Personality {
   subTrait: string;
   sliders: Record<string, number>;
   speech: "반말" | "존댓말";
-  nickname: string;
   job: string;
   lifestyle: string;
-  city: string;
   hobbies: string[];
   name: string;
   age: number;
@@ -79,5 +78,11 @@ export interface AppState {
   relationship: Relationship;
   breakupStep: number; // 이별 후 시안 흐름 진행도
   pleadCount: number; // 붙잡기 횟수
+  userName: string; // 상대가 처음에 "OO님"으로 부를 내 이름
+  nickname: string; // 대화하며 정해진 애칭 (처음엔 비어 있음)
+  nickAsked: boolean; // 상대가 애칭을 물어봤는지
+  userMsgCount: number; // 내가 보낸 메시지 수
+  greeted: boolean; // 첫 선톡을 받았는지
+  credits: number;
   memories: { id: string; text: string; tag: string }[];
 }

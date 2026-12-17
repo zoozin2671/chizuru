@@ -21,6 +21,7 @@ const result = await build({
     "process.env.NODE_ENV": '"production"',
     "process.env.NEXT_PUBLIC_BASE_PATH": '""',
   },
+  loader: { ".jpg": "dataurl", ".webp": "dataurl", ".png": "dataurl" },
   logLevel: "warning",
 });
 const js = result.outputFiles[0].text.replaceAll("</script", "<\\/script");
@@ -28,9 +29,11 @@ const js = result.outputFiles[0].text.replaceAll("</script", "<\\/script");
 const html = `<!DOCTYPE html>
 <html lang="ko" class="h-full antialiased"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fff8f5">
+<meta name="theme-color" content="#c6ecfd">
 <title>치즈루 UI 시안</title>
-<meta name="claude:search" content="연애 시뮬레이션 앱 치즈루의 클릭해 보는 모바일 UI 시안입니다. 로고, 로그인, 성인 확인, 연인 고르기, 외형 설문, 후보 4명, 성격 설정, 안내, 카카오톡 같은 채팅과 설정 화면을 예시 데이터로 눌러 볼 수 있습니다. 분홍색 파스텔 톤의 휴대폰 앱 화면입니다.">
+<meta name="claude:search" content="연애 시뮬레이션 앱 치즈루의 클릭해 보는 모바일 UI 시안입니다. 로고, 로그인, 성인 확인, 연인 고르기, 외형 설문, 후보 4명, 성격 설정, 안내, 카카오톡 같은 채팅과 설정 화면을 예시 데이터로 눌러 볼 수 있습니다. 밝은 바다와 모래사장 테마의 2D 애니메이션풍 휴대폰 앱 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>${css}</style></head>
 <body class="h-full"><div id="root"></div><script>${js}</script></body></html>`;
 
