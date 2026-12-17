@@ -2,6 +2,7 @@
 import { LOGIN_CAST, loginCastPrompt, portraitPrompt } from "@/lib/engine/prompts";
 import { stripBanned } from "@/lib/engine/safety";
 import { hasImage } from "@/lib/server/config";
+import { describeError } from "@/lib/server/errors";
 import { checkAccess, rateLimit, readJson } from "@/lib/server/guard";
 import { generateImage } from "@/lib/server/images";
 
@@ -44,6 +45,6 @@ export async function POST(req: Request) {
     return Response.json({ mode: "live", image: `data:${img.mime};base64,${img.base64}` });
   } catch (e) {
     console.error("[portrait]", e);
-    return Response.json({ error: "generate", message: "그림을 만들지 못했어요." }, { status: 502 });
+    return Response.json({ error: "generate", message: "그림을 만들지 못했어요.", detail: describeError(e) }, { status: 502 });
   }
 }

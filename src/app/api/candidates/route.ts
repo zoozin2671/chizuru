@@ -3,6 +3,7 @@ import { mockDrafts } from "@/lib/engine/mockDrafts";
 import type { CandidateRequest } from "@/lib/engine/prompts";
 import { cleanUserRequest, stripBanned } from "@/lib/engine/safety";
 import { hasText } from "@/lib/server/config";
+import { describeError } from "@/lib/server/errors";
 import { checkAccess, rateLimit, readJson } from "@/lib/server/guard";
 import { generateProfiles } from "@/lib/server/profiles";
 
@@ -51,6 +52,9 @@ export async function POST(req: Request) {
     return Response.json({ mode: "live", candidates });
   } catch (e) {
     console.error("[candidates]", e);
-    return Response.json({ error: "generate", message: "후보를 만들지 못했어요. 잠시 후 다시 해 주세요." }, { status: 502 });
+    return Response.json(
+      { error: "generate", message: "후보를 만들지 못했어요. 잠시 후 다시 해 주세요.", detail: describeError(e) },
+      { status: 502 },
+    );
   }
 }
