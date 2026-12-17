@@ -173,7 +173,7 @@ export function Chip({
       aria-pressed={active}
       style={{ borderRadius: shapeFor(label) }}
       className={cx(
-        "pebble relative min-h-10 px-4 py-2 text-[14px] font-medium text-ink transition active:scale-95",
+        "pebble font-display relative min-h-10 px-4 py-2 text-[15px] text-ink transition active:scale-95",
         muted && "pebble-sand",
         active && (muted ? "pebble-sand-on" : "pebble-on"),
       )}

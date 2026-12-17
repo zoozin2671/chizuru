@@ -81,7 +81,7 @@ export interface AppState {
   userName: string; // 상대가 처음에 "OO님"으로 부를 내 이름
   userAge: number | null; // 첫 대화에서 알려준 내 나이
   callName: string; // 상대가 지금 나를 부르는 말 (처음 "OO님" → 나이 듣고 정함 → 애칭)
-  ageStage: "none" | "asking" | "done"; // 첫 대화의 나이 묻기 단계
+  ageStage: "none" | "smalltalk" | "asking" | "done"; // 첫 대화: 인사 → 가벼운 안부 → 나이 묻기 → 호칭 결정
   nickname: string; // 대화하며 정해진 애칭 (처음엔 비어 있음)
   nickAsked: boolean; // 상대가 애칭을 물어봤는지
   userMsgCount: number; // 내가 보낸 메시지 수

@@ -13,6 +13,8 @@ import {
   nickAskLines,
   nickReplyLines,
   parseAge,
+  SMALL_TALK_TURNS,
+  smallTalkLines,
   parseNickname,
   REPLY_SCRIPTS,
   REPLY_SCRIPTS_POLITE,
@@ -295,7 +297,7 @@ export function ChatRoom() {
           { id: uid(), from: "system", kind: "text", text: `${josa(name, "과", "와")}의 대화가 시작됐어요`, time: Date.now() },
         ],
       }));
-      update({ ageStage: "asking", callName: `${userName}님` });
+      update({ ageStage: "smalltalk", callName: `${userName}님`, userMsgCount: 0 });
       queueEndAt.current = Date.now() + playReply(greetingLines(userName), undefined, { startAt: 1300, markRead: false });
     }
     return () => {
@@ -339,6 +341,14 @@ export function ChatRoom() {
       } else {
         reply(["…알겠어", "네 마음 받아들일게. 그동안 고마웠어"], () => endRelationship());
       }
+      return;
+    }
+
+    // 첫 대화: 바로 나이를 묻지 않고 가벼운 안부를 먼저 주고받는다
+    if (state.ageStage === "smalltalk" || state.ageStage === "none") {
+      const step = Math.min(count, SMALL_TALK_TURNS);
+      if (step >= SMALL_TALK_TURNS) update({ ageStage: "asking" });
+      reply(smallTalkLines(step, userName));
       return;
     }
 

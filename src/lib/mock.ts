@@ -171,15 +171,27 @@ export function withRago(word: string) {
 
 type Speech = "반말" | "존댓말";
 
-/** 첫 선톡: 처음엔 누구든 존댓말로 인사하고, 호칭을 정하고 싶다며 나이를 묻는다 */
+/**
+ * 첫 대화 원칙: 사람처럼 자연스럽게. 인사하자마자 이것저것 묻지 않는다.
+ * 1) 존댓말 인사와 안부 → 2) 가벼운 이야기를 두 번쯤 주고받음 → 3) 호칭 이야기를 꺼내며 나이를 물음
+ */
 export function greetingLines(userName: string): string[] {
+  return ["안녕하세요!", `${userName}님 맞으시죠? ㅎㅎ 반가워요`, "오늘 하루는 어떠셨어요?"];
+}
+
+/** 가벼운 안부 (시안용 예시 답). 실제 앱에서는 AI가 사용자의 말에 맞춰 답한다. */
+export function smallTalkLines(step: number, userName: string): string[] {
+  if (step === 1) {
+    return ["아 그러셨구나 ㅎㅎ", "저는 오늘 일이 좀 많아서 정신없었는데, 이제야 한숨 돌리고 있어요", "저녁은 드셨어요?"];
+  }
   return [
-    "안녕하세요!",
-    `${userName}님 맞으시죠? 반가워요 ㅎㅎ`,
-    "근데 서로 뭐라고 부를지 정하고 싶어서요",
-    "혹시 나이가 어떻게 되세요?",
+    "ㅎㅎ 다행이다",
+    `아 근데 계속 '${userName}님'이라고 부르니까 좀 딱딱한 것 같지 않아요? ㅋㅋ`,
+    "편하게 부르고 싶은데… 혹시 나이 여쭤봐도 돼요?",
   ];
 }
+/** 가벼운 안부를 몇 번 주고받은 뒤 호칭 이야기로 넘어가는지 */
+export const SMALL_TALK_TURNS = 2;
 
 export function parseAge(text: string): number | null {
   const m = text.match(/\d{1,3}/);
@@ -187,7 +199,7 @@ export function parseAge(text: string): number | null {
   const n = Number(m[0]);
   return n >= 18 && n <= 99 ? n : null;
 }
-export const AGE_RETRY_LINES = ["앗 몇 살인지 숫자로 알려주실 수 있어요? ㅎㅎ"];
+export const AGE_RETRY_LINES = ["ㅎㅎ 몇 살인지 알려주시면 거기에 맞춰서 부를게요!"];
 
 /**
  * 나이를 듣고 호칭과 말투를 정한다.
@@ -212,7 +224,7 @@ export function ageReplyLines(opts: {
     const call = `${userName}${partnerGender === "female" ? "오빠" : "누나"}`;
     return polite
       ? { callName: call, lines: [`와 저보다 ${userAge - partnerAge}살 많으시네요!`, `그럼 ${withRago(call)} 부를게요 ㅎㅎ`, "이렇게 부르니까 좀 설레는데요?"] }
-      : { callName: call, lines: [`오 ${partnerGender === "female" ? "오빠" : "누나"}네!`, `그럼 ${withRago(call)} 부를게 ㅎㅎ`, "이제 말 편하게 해도 되지? 오늘 하루는 어땠어?"] };
+      : { callName: call, lines: [`오 ${partnerGender === "female" ? "오빠" : "누나"}네!`, `그럼 ${withRago(call)} 부를게 ㅎㅎ`, "이제 말 편하게 해도 되지? ㅎㅎ"] };
   }
   if (userAge < partnerAge) {
     const call = josa(userName, "이", "");
@@ -224,7 +236,7 @@ export function ageReplyLines(opts: {
   const call = userName;
   return polite
     ? { callName: `${userName}씨`, lines: ["헐 저희 동갑이에요!", `그럼 ${userName}씨라고 부를게요 ㅎㅎ 반가워요`] }
-    : { callName: call, lines: ["헐 우리 동갑이야!", `그럼 그냥 이름 부를게 ㅎㅎ ${josa(userName, "아", "야")}~`, "말 편하게 하자! 오늘 하루는 어땠어?"] };
+    : { callName: call, lines: ["헐 우리 동갑이야!", `그럼 그냥 이름 부를게 ㅎㅎ ${josa(userName, "아", "야")}~`, "우리 말 편하게 하자!"] };
 }
 
 /** 애칭 묻기: 호칭을 정한 뒤, 시안에서는 내가 메시지를 3번 더 보내면 상대가 먼저 물어본다 */

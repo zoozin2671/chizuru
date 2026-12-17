@@ -61,7 +61,7 @@ export function Personality() {
           <div className="mb-6 flex items-center gap-3 rounded-2xl border-2 border-white bg-white/85 p-3 shadow-[0_3px_0_#e8cf98]">
             <Portrait c={partner} size={52} />
             <div>
-              <p className="text-[15px] font-semibold">{p.name || partner.name}의 성격을 정해요</p>
+              <p className="text-[15px] font-semibold">연인의 성격을 정해요</p>
               <p className="text-[12px] text-ink-soft">
                 {pages[page]} · {page + 1}/3
               </p>
@@ -89,7 +89,7 @@ export function Personality() {
                       }}
                       style={{ borderRadius: ["58% 42% 55% 45% / 55% 60% 40% 45%", "45% 55% 40% 60% / 60% 45% 55% 40%", "62% 38% 50% 50% / 48% 52% 48% 52%"][t.length % 3] }}
                       className={cx(
-                        "pebble relative min-h-10 px-4 py-2 text-[14px] font-medium transition active:scale-95",
+                        "pebble font-display relative min-h-10 px-4 py-2 text-[15px] transition active:scale-95",
                         isMain && "pebble-on",
                         isSub && "pebble-sand-on",
                       )}
@@ -170,7 +170,7 @@ export function Personality() {
                     const i = (list.indexOf(p.name) + 1) % list.length;
                     set({ name: list[i] });
                   }}
-                  className="pebble h-11 shrink-0 rounded-[52%_48%_55%_45%/50%_55%_45%_50%] px-3.5 text-[13px] font-semibold text-rose-deep active:scale-95"
+                  className="pebble font-display h-11 shrink-0 rounded-[52%_48%_55%_45%/50%_55%_45%_50%] px-3.5 text-[14px] text-rose-deep active:scale-95"
                 >
                   추천받기
                 </button>
@@ -214,7 +214,7 @@ export function Personality() {
                     const others = JOBS.filter((j) => j !== p.job);
                     set({ job: others[Math.floor(Math.random() * others.length)] });
                   }}
-                  className="pebble h-11 shrink-0 rounded-[48%_52%_45%_55%/55%_45%_55%_45%] px-4 text-[13px] font-semibold text-rose-deep active:scale-95"
+                  className="pebble font-display h-11 shrink-0 rounded-[48%_52%_45%_55%/55%_45%_55%_45%] px-4 text-[14px] text-rose-deep active:scale-95"
                 >
                   🎲 변경
                 </button>
