@@ -20,9 +20,11 @@ import {
   REPLY_SCRIPTS_POLITE,
   STATUS_MESSAGES,
 } from "@/lib/mock";
+import { DIRECTIVES, HISTORY_LIMIT, MAX_PLEADS, nowText, type ChatRequest } from "@/lib/engine/chat";
+import { AccessError, fetchChatReply } from "@/lib/engineClient";
 import { useStore } from "@/lib/store";
 import { fullDate, hm, listTime } from "@/lib/time";
-import type { ChatMessage } from "@/lib/types";
+import type { AppState, ChatMessage } from "@/lib/types";
 import { Portrait } from "../Avatar";
 import { TabBar } from "../TabBar";
 import { cx, MockBadge, Page } from "../ui";
@@ -32,8 +34,51 @@ import { cx, MockBadge, Page } from "../ui";
 const uid = () => Math.random().toString(36).slice(2, 10);
 const msUntil = (at: number) => Math.max(0, at - Date.now());
 
+/** 예시 기억(시안용 k1~k5)은 AI에 넘기지 않는다 */
+const realMemories = (s: AppState) => s.memories.filter((m) => !/^k\d$/.test(m.id)).map((m) => m.text).slice(0, 20);
+
+/** 지금 상태로 AI에 보낼 요청을 만든다. extraMe: 방금 보낸 내 메시지 (아직 상태에 반영되기 전) */
+function chatRequest(
+  s: AppState,
+  opts: { directive: string; extraMe?: string; speechNow?: "반말" | "존댓말"; callName?: string; userAge?: number | null },
+): ChatRequest {
+  const partner = s.partner!;
+  const p = s.personality;
+  const history = s.messages
+    .filter((m) => (m.from === "me" || m.from === "partner") && m.kind === "text")
+    .map((m) => ({ from: m.from as "me" | "partner", text: m.text }));
+  if (opts.extraMe) history.push({ from: "me", text: opts.extraMe });
+  return {
+    persona: {
+      name: p?.name ?? partner.name,
+      gender: s.gender ?? "female",
+      age: p?.age ?? partner.age,
+      job: p?.job ?? partner.job,
+      summary: partner.summary,
+      mainTrait: p?.mainTrait ?? "다정",
+      subTrait: p?.subTrait ?? "",
+      sliders: p?.sliders ?? {},
+      speech: p?.speech ?? "반말",
+      lifestyle: p?.lifestyle ?? "보통",
+      hobbies: p?.hobbies ?? [],
+      birthday: p?.birthday ?? "",
+    },
+    userName: s.userName || "OO",
+    userAge: opts.userAge !== undefined ? opts.userAge : s.userAge,
+    callName: opts.callName ?? (s.callName || `${s.userName || "OO"}님`),
+    speechNow: opts.speechNow ?? (s.ageStage === "done" ? (p?.speech ?? "반말") : "존댓말"),
+    relationship: s.relationship,
+    history: history.slice(-HISTORY_LIMIT),
+    memories: realMemories(s),
+    directive: opts.directive,
+    now: nowText(),
+  };
+}
+
 // 채팅방을 보고 있는지. 나가 있는 동안 온 답장은 안 읽은 메시지로 쌓인다.
 let roomOpen = false;
+// AI 연결 실패 안내는 앱을 켤 때마다 한 번만
+let aiFailNoted = false;
 
 /** 채팅방이 처음 열릴 때의 짧은 연출: 물결이 차오르고 상대 프로필이 떠오른다 */
 export function ChatIntro() {
@@ -244,6 +289,8 @@ export function ChatRoom() {
   const [profile, setProfile] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const scriptIdx = useRef(0);
+  // 상대가 보내기로 한 말풍선이 모두 끝나는 시각. 새 답장은 그 뒤에 이어 붙인다.
+  const queueEndAt = useRef(0);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [photo, setPhoto] = useState<string | null>(null);
 
@@ -280,10 +327,54 @@ export function ChatRoom() {
     [add, update],
   );
 
+  /**
+   * AI로 답장을 만든다. 키가 없거나(예시 모드) 실패하면 준비된 예시 대본(fallback)으로 답한다.
+   * 기다리는 동안 내 메시지를 읽음 처리하고 '입력 중…'을 띄운다.
+   */
+  const respond = useCallback(
+    async (req: ChatRequest, fallback: string[], after?: () => void, opts?: { markRead?: boolean }) => {
+      const asked = Date.now();
+      const readTimer = setTimeout(() => {
+        if (opts?.markRead !== false) {
+          update((s) => ({ messages: s.messages.map((m) => (m.from === "me" ? { ...m, read: true } : m)) }));
+        }
+        setTyping(true);
+      }, 1200);
+      timers.current.push(readTimer);
+      let lines = fallback;
+      try {
+        const r = await fetchChatReply(req, state.accessCode);
+        if (r) {
+          lines = r.messages;
+          if (r.memory.length) {
+            update((s) => ({
+              memories: [...r.memory.map((text) => ({ id: uid(), text, tag: "대화" })), ...s.memories].slice(0, 60),
+            }));
+          }
+        }
+      } catch (e) {
+        if (e instanceof AccessError) {
+          lines = ["(초대 코드가 필요해요. 후보 만들기 화면에서 코드를 넣어 주세요.)"];
+        } else {
+          console.warn("[chat] 예시 대본으로 답해요:", e);
+          if (!aiFailNoted) {
+            aiFailNoted = true;
+            add({ from: "system", kind: "text", text: "AI 연결에 실패해서 예시 답장으로 대신해요. 작업실(/studio)에서 원인을 볼 수 있어요." });
+          }
+        }
+      }
+      // 너무 빨리 답이 오면 사람처럼 조금 기다렸다가 보낸다. 앞선 답장이 남아 있으면 그 뒤에 이어 붙인다.
+      const waited = Date.now() - asked;
+      const minStart = Math.max(0, 1600 - waited);
+      const queued = msUntil(queueEndAt.current);
+      const start = queued > 0 ? queued + 700 : minStart;
+      queueEndAt.current = Date.now() + playReply(lines, after, { startAt: start, markRead: false });
+    },
+    [playReply, update, add, state.accessCode],
+  );
+
   // 방에 들어오면 상대 메시지는 읽음 처리. 처음 열린 방이면 상대가 먼저 인사한다.
   const greetStarted = useRef(false);
-  // 상대가 보내기로 한 말풍선이 모두 끝나는 시각. 새 답장은 그 뒤에 이어 붙인다.
-  const queueEndAt = useRef(0);
   useEffect(() => {
     roomOpen = true;
     update((s) => ({ messages: s.messages.map((m) => (m.from === "partner" ? { ...m, read: true } : m)) }));
@@ -298,7 +389,12 @@ export function ChatRoom() {
         ],
       }));
       update({ ageStage: "smalltalk", callName: `${userName}님`, userMsgCount: 0 });
-      queueEndAt.current = Date.now() + playReply(greetingLines(userName), undefined, { startAt: 1300, markRead: false });
+      void respond(
+        chatRequest(state, { directive: DIRECTIVES.greeting(userName), speechNow: "존댓말", callName: `${userName}님` }),
+        greetingLines(userName),
+        undefined,
+        { markRead: false },
+      );
     }
     return () => {
       roomOpen = false;
@@ -318,28 +414,27 @@ export function ChatRoom() {
     add({ from: "me", kind: "text", text: t, read: false });
     const count = state.userMsgCount + 1;
     update({ userMsgCount: count });
-    // 상대가 아직 보내는 중이면 그 말이 끝난 뒤에 이어서 답한다 (중간에 끊지 않음)
-    const wait = msUntil(queueEndAt.current);
-    const reply = (lines: string[], after?: () => void) => {
-      const start = wait > 0 ? wait + 900 : 1800;
-      queueEndAt.current = Date.now() + playReply(lines, after, { startAt: start });
-    };
+    // AI 답장 (실패하면 예시 대본). 상대가 아직 보내는 중이면 그 말이 끝난 뒤에 이어서 답한다.
+    const ask = (directive: string, fallback: string[], after?: () => void, extra?: Partial<Parameters<typeof chatRequest>[1]>) =>
+      void respond(chatRequest(state, { directive, extraMe: t, ...extra }), fallback, after);
 
     if (state.relationship === "breakup") {
       if (state.breakupStep === 1 || state.breakupStep === 2) {
         const lines = BREAKUP_SCRIPT.replies[state.breakupStep - 1];
         const nextStep = state.breakupStep + 1;
-        reply(lines, () => update({ breakupStep: nextStep }));
+        ask(DIRECTIVES.afterBreakup, lines, () => update({ breakupStep: nextStep }));
       }
       return;
     }
 
     if (/헤어지|그만 만나/.test(t)) {
-      if (state.pleadCount < 1) {
-        update((s) => ({ pleadCount: s.pleadCount + 1 }));
-        reply(["…갑자기 왜 그래", "내가 뭐 서운하게 했어? 얘기해 주면 안 돼?", "한 번만 다시 생각해 줘 ㅠㅠ"]);
+      // 붙잡기는 최대 2번. 그 뒤에는 이별을 받아들인다 (이별 결정은 항상 최종).
+      if (state.pleadCount < MAX_PLEADS) {
+        const n = state.pleadCount + 1;
+        update({ pleadCount: n });
+        ask(DIRECTIVES.plead(n, MAX_PLEADS), ["…갑자기 왜 그래", "내가 뭐 서운하게 했어? 얘기해 주면 안 돼?", "한 번만 다시 생각해 줘 ㅠㅠ"]);
       } else {
-        reply(["…알겠어", "네 마음 받아들일게. 그동안 고마웠어"], () => endRelationship());
+        ask(DIRECTIVES.acceptBreakup, ["…알겠어", "네 마음 받아들일게. 그동안 고마웠어"], () => endRelationship());
       }
       return;
     }
@@ -348,7 +443,7 @@ export function ChatRoom() {
     if (state.ageStage === "smalltalk" || state.ageStage === "none") {
       const step = Math.min(count, SMALL_TALK_TURNS);
       if (step >= SMALL_TALK_TURNS) update({ ageStage: "asking" });
-      reply(smallTalkLines(step, userName));
+      ask(step >= SMALL_TALK_TURNS ? DIRECTIVES.askAge : DIRECTIVES.smallTalk, smallTalkLines(step, userName));
       return;
     }
 
@@ -356,7 +451,7 @@ export function ChatRoom() {
     if (state.ageStage === "asking") {
       const age = parseAge(t);
       if (age === null) {
-        reply(AGE_RETRY_LINES);
+        ask(DIRECTIVES.ageRetry, AGE_RETRY_LINES);
         return;
       }
       const { lines, callName } = ageReplyLines({
@@ -375,7 +470,7 @@ export function ChatRoom() {
         userMsgCount: 0,
         memories: [{ id: uid(), text: `나이 ${age}살, '${callName}'${withRago(callName).slice(callName.length)} 부르기로 함`, tag: "호칭" }, ...s.memories],
       }));
-      reply(lines);
+      ask(DIRECTIVES.ageDecided(age, callName, speech, lines), lines, undefined, { speechNow: speech, callName, userAge: age });
       return;
     }
 
@@ -387,7 +482,7 @@ export function ChatRoom() {
         callName: nick,
         memories: [{ id: uid(), text: `애칭: '${nick}'${withRago(nick).slice(nick.length)} 불러 주길 원함`, tag: "애칭" }, ...s.memories],
       }));
-      reply(nickReplyLines(speech, nick));
+      ask(DIRECTIVES.nicknameSet(nick), nickReplyLines(speech, nick), undefined, { callName: nick });
       return;
     }
 
@@ -397,10 +492,11 @@ export function ChatRoom() {
     // 애칭: 시안에서는 호칭을 정한 뒤 내가 3번 더 말하면 상대가 먼저 물어본다
     if (state.ageStage === "done" && !state.nickname && !state.nickAsked && count >= NICK_ASK_AFTER) {
       update({ nickAsked: true });
-      reply([...lines.slice(0, 2), ...nickAskLines(speech, state.callName || `${userName}님`)]);
+      const call = state.callName || `${userName}님`;
+      ask(DIRECTIVES.askNickname(call), [...lines.slice(0, 2), ...nickAskLines(speech, call)]);
       return;
     }
-    reply(lines);
+    ask("", lines);
   };
 
   const endRelationship = () =>

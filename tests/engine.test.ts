@@ -137,3 +137,34 @@ test("후보 설정은 고른 나이대에 맞춰지고, 그림 프롬프트는 
   assert.match(p, /mass appeal/);
   assert.match(p, /clearly an adult/);
 });
+
+test("채팅 지시문: 설정·말투 규칙·대화 기록·이번 할 일이 들어간다", async () => {
+  const { chatSystem, chatTurn, DIRECTIVES } = await import("../src/lib/engine/chat");
+  const persona = {
+    name: "하린", gender: "female" as const, age: 24, job: "UX 디자이너", summary: "", mainTrait: "다정", subTrait: "",
+    sliders: { emoji: 0, affection: 100 }, speech: "반말" as const, lifestyle: "야행성", hobbies: ["게임"], birthday: "",
+  };
+  const sys = chatSystem(persona);
+  assert.match(sys, /24세 성인/);
+  assert.match(sys, /이모티콘 양: 거의 안 씀/);
+  assert.match(sys, /애정 표현: 듬뿍/);
+  assert.match(sys, /노골적인 묘사는 하지 않는다/);
+  const turn = chatTurn({
+    persona, userName: "주진", userAge: null, callName: "주진님", speechNow: "존댓말", relationship: "dating",
+    history: [{ from: "me", text: "안녕하세요" }], memories: ["고양이를 키움"], directive: DIRECTIVES.askAge, now: "2026-12-17 (목) 23:40",
+  });
+  assert.match(turn, /주진: 안녕하세요/);
+  assert.match(turn, /고양이를 키움/);
+  assert.match(turn, /나이를 물어봐/);
+  assert.match(turn, /존댓말 \(아직 말을 놓지 않았음\)/);
+});
+
+test("채팅 답장 다듬기: 빈 말풍선 제거, 개수·길이 제한", async () => {
+  const { tidyReply, MAX_BUBBLES } = await import("../src/lib/engine/chat");
+  assert.equal(tidyReply(null), null);
+  assert.equal(tidyReply({ messages: ["", "  "] }), null);
+  const r = tidyReply({ messages: Array(9).fill("안녕\n  자기"), memory: ["a", 3, "b", "c"] })!;
+  assert.equal(r.messages.length, MAX_BUBBLES);
+  assert.equal(r.messages[0], "안녕 자기");
+  assert.deepEqual(r.memory, ["a", "b"]);
+});

@@ -3,6 +3,7 @@
 // 서버가 없거나(정적 미리보기) 키가 없으면 예시 모드로 자연스럽게 넘어간다.
 import { lookFor } from "./engine/look";
 import { mockDrafts } from "./engine/mockDrafts";
+import type { ChatReply, ChatRequest } from "./engine/chat";
 import type { CandidateRequest, ProfileDraft } from "./engine/prompts";
 import type { Candidate } from "./types";
 
@@ -82,7 +83,49 @@ export async function fetchLoginCast(castId: string, code: string): Promise<stri
   return r.data?.image ?? null;
 }
 
-export async function fetchStatus(): Promise<{ text: boolean; image: boolean; needsCode: boolean; imageModel?: string; textProvider?: string; textModel?: string } | null> {
+export type ChatProvider = "gemini" | "claude";
+
+export interface ChatResult extends ChatReply {
+  mode: "live";
+  provider: ChatProvider;
+}
+
+/**
+ * 연인의 답장. 키가 없거나 서버가 없으면 null (화면이 예시 대본으로 답한다).
+ * 실패하면 오류를 던진다 (화면은 예시 대본으로 넘어가고, 작업실은 원인을 보여 준다).
+ */
+export async function fetchChatReply(req: ChatRequest, code: string, provider?: ChatProvider): Promise<ChatResult | null> {
+  let r: Awaited<ReturnType<typeof post<Omit<Partial<ChatResult>, "mode"> & { mode?: string; message?: string; detail?: string }>>>;
+  try {
+    r = await post("chat", { ...req, provider }, code);
+  } catch {
+    return null;
+  }
+  if (r.status === 401) throw new AccessError();
+  if (r.status === 404 || r.status === 405 || !r.data || r.data.mode === "mock") return null;
+  if (r.status !== 200 || !r.data.messages) {
+    const base = r.data.message ?? `답장을 만들지 못했어요. (HTTP ${r.status})`;
+    throw new Error(r.data.detail ? `${base} 원인: ${r.data.detail}` : base);
+  }
+  return {
+    mode: "live",
+    provider: (r.data.provider as ChatProvider) ?? "gemini",
+    messages: r.data.messages,
+    memory: r.data.memory ?? [],
+  };
+}
+
+export interface EngineStatus {
+  text: boolean;
+  image: boolean;
+  needsCode: boolean;
+  imageModel?: string;
+  textProvider?: string;
+  textModel?: string;
+  chat?: Record<ChatProvider, { ready: boolean; model: string }>;
+}
+
+export async function fetchStatus(): Promise<EngineStatus | null> {
   try {
     const res = await fetch(`${API}/status/`, { cache: "no-store" });
     if (!res.ok) return null;

@@ -1,11 +1,12 @@
 "use client";
-// 만든 사람(주진 님) 전용 작업 화면: 로그인 화면 캐릭터 4명 그리기 + AI 연결 상태 확인.
+// 만든 사람 전용 작업 화면: AI 연결 상태 확인 + 채팅 모델 비교 + 로그인 화면 캐릭터 그리기.
 // 주소: /studio  (앱 안에서 이동하는 버튼은 없음)
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useState } from "react";
 import { LOGIN_CAST } from "@/lib/engine/prompts";
 import { AccessError, fetchLoginCast, fetchStatus } from "@/lib/engineClient";
+import { ChatCompare } from "./ChatCompare";
 
 type Status = Awaited<ReturnType<typeof fetchStatus>>;
 
@@ -42,7 +43,7 @@ export default function Studio() {
   return (
     <main className="mx-auto min-h-dvh max-w-[760px] bg-[#f6fbff] px-5 py-8 text-[15px] text-ink">
       <h1 className="text-[24px]">치즈루 작업실</h1>
-      <p className="mt-1 text-ink-soft">로그인 화면 캐릭터를 그리고, AI 키가 잘 연결됐는지 확인하는 곳이에요.</p>
+      <p className="mt-1 text-ink-soft">AI 키 연결을 확인하고, 채팅 AI를 비교하고, 로그인 화면 캐릭터를 그리는 곳이에요.</p>
 
       <section className="mt-6 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="text-[17px]">AI 연결 상태</h2>
@@ -70,6 +71,8 @@ export default function Studio() {
           />
         </label>
       </section>
+
+      <ChatCompare code={code} status={status} />
 
       <section className="mt-6 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="text-[17px]">로그인 화면 캐릭터 4명</h2>
