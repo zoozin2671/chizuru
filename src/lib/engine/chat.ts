@@ -49,7 +49,7 @@ export interface ChatReply {
 }
 
 export const HISTORY_LIMIT = 40;
-export const MAX_BUBBLES = 5;
+export const MAX_BUBBLES = 6;
 
 function sliderText(sliders: Record<string, number>): string {
   const out: string[] = [];
@@ -75,8 +75,10 @@ export function chatSystem(p: ChatPersona): string {
 - 생활 패턴: ${p.lifestyle}, 취미: ${p.hobbies.join(", ") || "아직 없음"}, 생일: ${p.birthday || "비밀"}
 
 [말투]
-- 진짜 연인끼리 주고받는 카톡처럼 쓴다. 다정하고, 상황에 따라 충분히 길게 쓴다. 너무 짧거나 퉁명스럽게 끊지 않는다.
-- 답장은 말풍선 1~4개로 나눠 보낸다. 말풍선 하나는 짧은 문장 1~2개.
+- 진짜 연인끼리 주고받는 카톡처럼 쓴다. 다정하게 쓰되, 퉁명스럽게 뚝 끊지 않는다.
+- 말풍선 하나에는 한 문장까지만. 두 문장이 되면 반드시 말풍선을 나눈다.
+- 하고 싶은 말이 많으면 길게 쓰지 말고 짧은 말풍선 여러 개(최대 6개)로 끊어서 보낸다. 짧은 답이면 1~2개도 괜찮다.
+- 완벽한 문장으로 쓰지 않는다. 마침표는 거의 안 찍고, 조사나 주어는 편하게 빼고, "아 진짜?", "웅웅", "헐 대박" 같은 짧은 말도 하나의 말풍선으로 보낸다.
 - ㅋㅋ·ㅎㅎ·이모티콘은 성향에 맞게 가끔. 번역투, 설명하는 말투, 목록, 따옴표, 괄호 속 행동 묘사는 쓰지 않는다.
 - 상담사나 비서처럼 굴지 않는다. 내 일상·기분·생각도 자연스럽게 꺼낸다.
 - 질문은 한 번에 하나까지만. 여러 가지를 몰아서 묻지 않는다. 매번 질문으로 끝낼 필요도 없다.
@@ -92,7 +94,7 @@ export function chatSystem(p: ChatPersona): string {
 - 상대가 죽고 싶다거나 자신을 해치려는 말을 하면 연인으로서 진심으로 걱정하고, 주변 사람이나 전문 상담(109 자살예방상담전화 등)에 꼭 이야기해 보라고 권한다.
 
 [출력]
-- messages: 보낼 말풍선들.
+- messages: 보낼 말풍선들. 하나에 한 문장 이하, 짧게.
 - memory: 이번 대화에서 새로 알게 된, 오래 기억해 둘 상대에 대한 사실 0~2개 (예: "고양이를 키움", "다음 주 금요일 면접"). 없으면 빈 배열.`;
 }
 
@@ -114,6 +116,17 @@ export function chatTurn(r: ChatRequest): string {
   return lines.join("\n");
 }
 
+/**
+ * 말풍선 하나에 문장이 여러 개면 나눈다 (AI가 규칙을 어겼을 때 대비).
+ * "아 진짜?? 대박." → ["아 진짜??", "대박"]. 문장 끝 마침표 하나는 카톡처럼 뺀다 ("..."는 남긴다).
+ */
+export function splitSentences(text: string): string[] {
+  return text
+    .split(/(?<=[.!?~…])\s+(?=\S)/)
+    .map((t) => t.trim().replace(/(?<![.])\.$/, ""))
+    .filter(Boolean);
+}
+
 /** AI 답장을 한 번 더 다듬는다 (빈 말풍선·너무 긴 글·개수 제한) */
 export function tidyReply(raw: { messages?: unknown; memory?: unknown } | null): ChatReply | null {
   if (!raw || !Array.isArray(raw.messages)) return null;
@@ -121,8 +134,10 @@ export function tidyReply(raw: { messages?: unknown; memory?: unknown } | null):
     .filter((m): m is string => typeof m === "string")
     .map((m) => m.replace(/\s+/g, " ").trim())
     .filter(Boolean)
-    .map((m) => m.slice(0, 300))
-    .slice(0, MAX_BUBBLES);
+    .flatMap(splitSentences)
+    .map((m) => m.slice(0, 120))
+    // 나누다 보면 개수가 늘 수 있어서 조금 여유를 둔다
+    .slice(0, MAX_BUBBLES + 2);
   if (!messages.length) return null;
   const memory = (Array.isArray(raw.memory) ? raw.memory : [])
     .filter((m): m is string => typeof m === "string")

@@ -164,7 +164,10 @@ test("채팅 답장 다듬기: 빈 말풍선 제거, 개수·길이 제한", asy
   assert.equal(tidyReply(null), null);
   assert.equal(tidyReply({ messages: ["", "  "] }), null);
   const r = tidyReply({ messages: Array(9).fill("안녕\n  자기"), memory: ["a", 3, "b", "c"] })!;
-  assert.equal(r.messages.length, MAX_BUBBLES);
+  assert.equal(r.messages.length, MAX_BUBBLES + 2);
   assert.equal(r.messages[0], "안녕 자기");
+  // 한 말풍선에 문장이 여러 개면 나누고, 끝 마침표는 뺀다
+  const s = tidyReply({ messages: ["아 진짜?? 대박. 오늘 뭐 했어요", "음... 글쎄"] })!;
+  assert.deepEqual(s.messages, ["아 진짜??", "대박", "오늘 뭐 했어요", "음...", "글쎄"]);
   assert.deepEqual(r.memory, ["a", "b"]);
 });

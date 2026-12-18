@@ -32,6 +32,20 @@ import { cx, MockBadge, Page } from "../ui";
 /* eslint-disable @next/next/no-img-element -- 정적 내보내기라 일반 img를 쓴다 */
 
 const uid = () => Math.random().toString(36).slice(2, 10);
+
+/**
+ * 답장 타이밍 (밀리초, [최소, 최대] 사이에서 매번 랜덤).
+ * 읽음(1 사라짐) → 잠깐 생각 → '입력 중…' → 말풍선 → 다음 말풍선까지 쉼.
+ */
+const TIMING = {
+  readMs: [800, 4000],
+  thinkMs: [400, 2500],
+  typingBaseMs: [400, 900],
+  perCharMs: [55, 95],
+  maxTypingMs: 6000,
+  gapMs: [400, 1500],
+} as const;
+const rand = ([min, max]: readonly [number, number]) => min + Math.random() * (max - min);
 const msUntil = (at: number) => Math.max(0, at - Date.now());
 
 /** 예시 기억(시안용 k1~k5)은 AI에 넘기지 않는다 */
@@ -311,8 +325,10 @@ export function ChatRoom() {
         );
       }
       let at = opts?.startAt ?? 1800;
+      // 이번 답장의 타자 속도 (글자당 55~95ms). 사람마다·때마다 조금씩 다르게.
+      const perChar = rand(TIMING.perCharMs);
       lines.forEach((line, i) => {
-        const typingMs = 700 + line.length * 70;
+        const typingMs = Math.min(TIMING.maxTypingMs, rand(TIMING.typingBaseMs) + line.length * perChar);
         push(at, () => setTyping(true));
         at += typingMs;
         push(at, () => {
@@ -320,7 +336,7 @@ export function ChatRoom() {
           add({ from: "partner", kind: "text", text: line, read: roomOpen });
           if (i === lines.length - 1) after?.();
         });
-        at += 500 + Math.random() * 900;
+        at += rand(TIMING.gapMs);
       });
       return at;
     },
@@ -334,13 +350,16 @@ export function ChatRoom() {
   const respond = useCallback(
     async (req: ChatRequest, fallback: string[], after?: () => void, opts?: { markRead?: boolean }) => {
       const asked = Date.now();
+      // 읽기까지 걸리는 시간, 읽고 나서 답장을 쓰기 시작할 때까지의 시간을 매번 랜덤으로
+      const readMs = rand(TIMING.readMs);
+      const thinkMs = rand(TIMING.thinkMs);
       const readTimer = setTimeout(() => {
         if (opts?.markRead !== false) {
           update((s) => ({ messages: s.messages.map((m) => (m.from === "me" ? { ...m, read: true } : m)) }));
         }
-        setTyping(true);
-      }, 1200);
-      timers.current.push(readTimer);
+      }, readMs);
+      const typingTimer = setTimeout(() => setTyping(true), readMs + thinkMs);
+      timers.current.push(readTimer, typingTimer);
       let lines = fallback;
       try {
         const r = await fetchChatReply(req, state.accessCode);
@@ -365,7 +384,7 @@ export function ChatRoom() {
       }
       // 너무 빨리 답이 오면 사람처럼 조금 기다렸다가 보낸다. 앞선 답장이 남아 있으면 그 뒤에 이어 붙인다.
       const waited = Date.now() - asked;
-      const minStart = Math.max(0, 1600 - waited);
+      const minStart = Math.max(0, readMs + thinkMs - waited);
       const queued = msUntil(queueEndAt.current);
       const start = queued > 0 ? queued + 700 : minStart;
       queueEndAt.current = Date.now() + playReply(lines, after, { startAt: start, markRead: false });
