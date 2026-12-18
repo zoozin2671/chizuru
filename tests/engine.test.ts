@@ -149,6 +149,10 @@ test("채팅 지시문: 설정·말투 규칙·대화 기록·이번 할 일이 
   assert.match(sys, /이모티콘 양: 거의 안 씀/);
   assert.match(sys, /애정 표현: 듬뿍/);
   assert.match(sys, /노골적인 묘사는 하지 않는다/);
+  assert.match(sys, /말풍선 하나에는 한 문장까지만/);
+  assert.match(sys, /ㅋㅋ·ㅎㅎ는 아껴 쓴다/);
+  assert.match(sys, /꼭 필요할 때만 부른다/);
+  assert.match(sys, /진심으로 들어주고/);
   const turn = chatTurn({
     persona, userName: "주진", userAge: null, callName: "주진님", speechNow: "존댓말", relationship: "dating",
     history: [{ from: "me", text: "안녕하세요" }], memories: ["고양이를 키움"], directive: DIRECTIVES.askAge, now: "2026-12-17 (목) 23:40",
@@ -164,7 +168,10 @@ test("채팅 답장 다듬기: 빈 말풍선 제거, 개수·길이 제한", asy
   assert.equal(tidyReply(null), null);
   assert.equal(tidyReply({ messages: ["", "  "] }), null);
   const r = tidyReply({ messages: Array(9).fill("안녕\n  자기"), memory: ["a", 3, "b", "c"] })!;
-  assert.equal(r.messages.length, MAX_BUBBLES);
+  assert.equal(r.messages.length, MAX_BUBBLES + 2);
   assert.equal(r.messages[0], "안녕 자기");
+  // 한 말풍선에 문장이 여러 개면 나누고, 끝 마침표는 뺀다
+  const s = tidyReply({ messages: ["아 진짜?? 대박. 오늘 뭐 했어요", "음... 글쎄"] })!;
+  assert.deepEqual(s.messages, ["아 진짜??", "대박", "오늘 뭐 했어요", "음...", "글쎄"]);
   assert.deepEqual(r.memory, ["a", "b"]);
 });
